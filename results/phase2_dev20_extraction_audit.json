@@ -1,0 +1,11 @@
+{
+  "blinding_status": "ONLY_20_DEV_GENES_READ_ALL_220_EVAL_GENES_SEALED",
+  "eval_genes_read_count": 0,
+  "dev_rows_extracted": 43,
+  "n_de_measured_genes": 10282,
+  "n_s1_jurkat_lookup_genes": 60,
+  "dev20_de_outcomes_sha256": "4fed565dc78a8f4c0f2b0e0a72c2d8a2554d57e360b6fbec150a7b21bd93ea7d",
+  "jurkat_b2_lookup_sha256": "e2a397274aefaafe0308f094fe602c3700df9cda464fba243d27d53a4f8ba599",
+  "elapsed_seconds": 544.48,
+  "estimated_all_resource_cpu_usd": 0.0959
+}

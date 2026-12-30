@@ -1,0 +1,239 @@
+{
+  "phase": "Study 1 Phase 2 Dev Calibration Summary (20 Dev Genes Only; 220 Eval Genes Sealed)",
+  "blinding_status": "EVAL_220_GENES_100PCT_SEALED",
+  "panel_sha256": "88257613adfcd72b828924e8af0865ae2e40fe2ee7711fa6cc3cd48d0afb0322",
+  "gpu_throughput_and_cost": {
+    "n_generations": 320,
+    "total_output_tokens": 265306,
+    "mean_output_tokens": 829.08,
+    "hit_max_tokens_4096_count": 59,
+    "exceeded_2048_tokens_count": 60,
+    "load_seconds": 106.64,
+    "generation_seconds": 651.55,
+    "aggregate_tok_per_sec": 407.19,
+    "sec_per_prompt": 2.0361,
+    "l40s_all_resource_usd_per_hour": 2.6244,
+    "estimated_all_resource_usd": 0.5527
+  },
+  "recommended_frozen_arm": "jurkat_global__tok2048",
+  "recommended_regime": "jurkat_global",
+  "recommended_max_tokens": 2048,
+  "dev_arm_comparison": {
+    "unconditioned__tok2048": {
+      "n_gene_state_pairs": 29,
+      "n_active_pairs_ge20_degs": 7,
+      "mean_on_target_down_rate": 0.0345,
+      "mean_string_1hop_recall": 0.0153,
+      "all_pairs_top100_sign_accuracy": 0.497857,
+      "all_pairs_top100_mean_signed_z": 0.024639,
+      "all_pairs_top50_mean_signed_z": 0.037112,
+      "all_pairs_weighted_signed_enrichment": -0.008955,
+      "active_pairs_top100_sign_accuracy": 0.474538,
+      "active_pairs_top100_mean_signed_z": -0.036308,
+      "active_pairs_weighted_signed_enrichment": -0.095887,
+      "context_switching_rest_vs_stim8hr": {
+        "metric": "top100_mean_signed_z",
+        "n_genes_complete_across_states": 14,
+        "n_genes_paired": 14,
+        "pred_state_x_obs_state_mean": {
+          "Rest": {
+            "Rest": 0.067453,
+            "Stim8hr": 0.053275
+          },
+          "Stim8hr": {
+            "Rest": -0.022456,
+            "Stim8hr": -0.038854
+          }
+        },
+        "mean_matched_state": 0.0143,
+        "mean_swapped_state": 0.01541,
+        "mean_diagonal_advantage": -0.00111,
+        "paired_wilcoxon_greater_p": 0.59613037109375
+      },
+      "activity_hallucination_stim8hr": {
+        "n_genes": 15,
+        "spearman_pred_activity_vs_log1p_n_downstream": 0.245037,
+        "auroc_active_vs_inert": 0.614286,
+        "n_active": 5,
+        "n_inert": 7,
+        "mean_pred_activity_S2_expressed": 153.25,
+        "mean_pred_activity_S4_unexpressed": 43.25,
+        "auroc_S2_expressed_vs_S4_unexpressed": 0.6
+      }
+    },
+    "unconditioned__tok4096": {
+      "n_gene_state_pairs": 29,
+      "n_active_pairs_ge20_degs": 7,
+      "mean_on_target_down_rate": 0.0345,
+      "mean_string_1hop_recall": 0.0227,
+      "all_pairs_top100_sign_accuracy": 0.497857,
+      "all_pairs_top100_mean_signed_z": 0.019854,
+      "all_pairs_top50_mean_signed_z": 0.04103,
+      "all_pairs_weighted_signed_enrichment": -0.010054,
+      "active_pairs_top100_sign_accuracy": 0.471681,
+      "active_pairs_top100_mean_signed_z": -0.04897,
+      "active_pairs_weighted_signed_enrichment": -0.097125,
+      "context_switching_rest_vs_stim8hr": {
+        "metric": "top100_mean_signed_z",
+        "n_genes_complete_across_states": 14,
+        "n_genes_paired": 14,
+        "pred_state_x_obs_state_mean": {
+          "Rest": {
+            "Rest": 0.065599,
+            "Stim8hr": 0.058226
+          },
+          "Stim8hr": {
+            "Rest": -0.026968,
+            "Stim8hr": -0.046912
+          }
+        },
+        "mean_matched_state": 0.009343,
+        "mean_swapped_state": 0.015629,
+        "mean_diagonal_advantage": -0.006286,
+        "paired_wilcoxon_greater_p": 0.61956787109375
+      },
+      "activity_hallucination_stim8hr": {
+        "n_genes": 15,
+        "spearman_pred_activity_vs_log1p_n_downstream": 0.245037,
+        "auroc_active_vs_inert": 0.614286,
+        "n_active": 5,
+        "n_inert": 7,
+        "mean_pred_activity_S2_expressed": 279.7,
+        "mean_pred_activity_S4_unexpressed": 43.25,
+        "auroc_S2_expressed_vs_S4_unexpressed": 0.6
+      }
+    },
+    "jurkat_global__tok2048": {
+      "n_gene_state_pairs": 29,
+      "n_active_pairs_ge20_degs": 7,
+      "mean_on_target_down_rate": 0.0086,
+      "mean_string_1hop_recall": 0.0094,
+      "all_pairs_top100_sign_accuracy": 0.513144,
+      "all_pairs_top100_mean_signed_z": 0.051565,
+      "all_pairs_top50_mean_signed_z": 0.036095,
+      "all_pairs_weighted_signed_enrichment": 0.050033,
+      "active_pairs_top100_sign_accuracy": 0.517636,
+      "active_pairs_top100_mean_signed_z": 0.04952,
+      "active_pairs_weighted_signed_enrichment": 0.096721,
+      "context_switching_rest_vs_stim8hr": {
+        "metric": "top100_mean_signed_z",
+        "n_genes_complete_across_states": 14,
+        "n_genes_paired": 14,
+        "pred_state_x_obs_state_mean": {
+          "Rest": {
+            "Rest": 0.020275,
+            "Stim8hr": -0.01569
+          },
+          "Stim8hr": {
+            "Rest": 0.045989,
+            "Stim8hr": 0.058567
+          }
+        },
+        "mean_matched_state": 0.039421,
+        "mean_swapped_state": 0.015149,
+        "mean_diagonal_advantage": 0.024272,
+        "paired_wilcoxon_greater_p": 0.2315673828125
+      },
+      "activity_hallucination_stim8hr": {
+        "n_genes": 15,
+        "spearman_pred_activity_vs_log1p_n_downstream": -0.158093,
+        "auroc_active_vs_inert": 0.485714,
+        "n_active": 5,
+        "n_inert": 7,
+        "mean_pred_activity_S2_expressed": 158.1,
+        "mean_pred_activity_S4_unexpressed": 18.75,
+        "auroc_S2_expressed_vs_S4_unexpressed": 0.6
+      }
+    },
+    "jurkat_global__tok4096": {
+      "n_gene_state_pairs": 29,
+      "n_active_pairs_ge20_degs": 7,
+      "mean_on_target_down_rate": 0.0086,
+      "mean_string_1hop_recall": 0.0138,
+      "all_pairs_top100_sign_accuracy": 0.510731,
+      "all_pairs_top100_mean_signed_z": 0.046812,
+      "all_pairs_top50_mean_signed_z": 0.040229,
+      "all_pairs_weighted_signed_enrichment": 0.053439,
+      "active_pairs_top100_sign_accuracy": 0.514779,
+      "active_pairs_top100_mean_signed_z": 0.042115,
+      "active_pairs_weighted_signed_enrichment": 0.102776,
+      "context_switching_rest_vs_stim8hr": {
+        "metric": "top100_mean_signed_z",
+        "n_genes_complete_across_states": 14,
+        "n_genes_paired": 14,
+        "pred_state_x_obs_state_mean": {
+          "Rest": {
+            "Rest": 0.016658,
+            "Stim8hr": -0.028487
+          },
+          "Stim8hr": {
+            "Rest": 0.049652,
+            "Stim8hr": 0.052338
+          }
+        },
+        "mean_matched_state": 0.034498,
+        "mean_swapped_state": 0.010582,
+        "mean_diagonal_advantage": 0.023916,
+        "paired_wilcoxon_greater_p": 0.2315673828125
+      },
+      "activity_hallucination_stim8hr": {
+        "n_genes": 15,
+        "spearman_pred_activity_vs_log1p_n_downstream": -0.158093,
+        "auroc_active_vs_inert": 0.485714,
+        "n_active": 5,
+        "n_inert": 7,
+        "mean_pred_activity_S2_expressed": 282.4,
+        "mean_pred_activity_S4_unexpressed": 18.75,
+        "auroc_S2_expressed_vs_S4_unexpressed": 0.6
+      }
+    }
+  },
+  "dev_baselines": {
+    "B1_string_kg_lookup": {
+      "n_pairs": 29,
+      "top100_sign_accuracy": 0.60707,
+      "top100_mean_signed_z": 0.165087,
+      "weighted_signed_enrichment": 0.275948
+    },
+    "B2_nadig_jurkat_lookup_S1_dev": {
+      "n_pairs": 7,
+      "top100_sign_accuracy": 0.585714,
+      "top100_mean_signed_z": 0.220118,
+      "weighted_signed_enrichment": 0.178805
+    }
+  },
+  "phase3_all_resource_cost_scenarios": [
+    {
+      "scenario": "M6_3states_tok2048",
+      "m_ntc_per_state": 6,
+      "max_tokens": 2048,
+      "total_eval_prompts": 3960,
+      "est_hours": 1.03,
+      "est_all_resource_usd": 2.72
+    },
+    {
+      "scenario": "M6_3states_tok4096",
+      "m_ntc_per_state": 6,
+      "max_tokens": 4096,
+      "total_eval_prompts": 3960,
+      "est_hours": 1.88,
+      "est_all_resource_usd": 4.94
+    },
+    {
+      "scenario": "M8_3states_tok2048",
+      "m_ntc_per_state": 8,
+      "max_tokens": 2048,
+      "total_eval_prompts": 5280,
+      "est_hours": 1.37,
+      "est_all_resource_usd": 3.6
+    },
+    {
+      "scenario": "M8_3states_tok4096",
+      "m_ntc_per_state": 8,
+      "max_tokens": 4096,
+      "total_eval_prompts": 5280,
+      "est_hours": 2.5,
+      "est_all_resource_usd": 6.56
+    }
+  ]
+}

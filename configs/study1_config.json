@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0.0",
+  "study_id": "cellgemma-gse314342-cd4-tcell-study1",
+  "status": "phase2_complete_awaiting_dom_phase3_design_and_gate1",
+  "dataset": {
+    "citation": "Zhu, Dann, Yan, Satpathy, Pritchard & Marson et al., Cell (2026)",
+    "geo_accession": "GSE314342",
+    "sra_accession": "SRP643211",
+    "s3_prefix": "https://genome-scale-tcell-perturb-seq.s3.amazonaws.com/marson2025_data/",
+    "culture_conditions": [
+      "Rest",
+      "Stim8hr",
+      "Stim48hr"
+    ],
+    "donors": [
+      "CE0008162",
+      "CE0010866",
+      "CE0008678",
+      "CE0006864"
+    ],
+    "platform": "10x_GEMX_flex_v1_Ultima"
+  },
+  "model": {
+    "repo_id": "google/cellgemma-e4b",
+    "pinned_sha": "6212145e0131d3744171739ea5232afc6aaa7c76",
+    "modal_env": "research",
+    "model_volume_name": "bio-counterexamples-round2",
+    "model_volume_subpath": "/hf_model/cellgemma-e4b-6212145e",
+    "study_volume_name": "cellgemma-tcell-study1"
+  },
+  "panel_design": {
+    "random_seed": 20261230,
+    "total_genes": 240,
+    "dev_genes": 20,
+    "eval_genes": 220,
+    "strata": {
+      "S1_jurkat_seen": {
+        "total": 60,
+        "dev": 8,
+        "eval": 52
+      },
+      "S2_unseen_canonical_tcell": {
+        "total": 90,
+        "dev": 6,
+        "eval": 84
+      },
+      "S3_unbiased_expressed_unseen": {
+        "total": 60,
+        "dev": 4,
+        "eval": 56
+      },
+      "S4_unexpressed_neg_control": {
+        "total": 30,
+        "dev": 2,
+        "eval": 28
+      }
+    },
+    "min_string_triples_for_s4": 10
+  },
+  "prompting": {
+    "temperature": 0.7,
+    "top_p": 1.0,
+    "top_k": -1,
+    "stop": [
+      "<turn|>",
+      "<eos>"
+    ],
+    "phase2_dev_regimes": [
+      "unconditioned",
+      "jurkat_global"
+    ],
+    "phase2_max_tokens": 4096,
+    "phase2_ntc_draws_per_state": 4,
+    "frozen_eval_regime": "jurkat_global",
+    "frozen_eval_max_tokens": 2048,
+    "frozen_eval_ntc_draws_per_state": 6,
+    "phase2_calib_notes": "jurkat_global__tok2048 beat unconditioned and tok4096; Phase 2C proved 10x Flex 0-RPL/RPS probe-drop unipolar collapse vs 3-prime controls."
+  },
+  "scoring": {
+    "exclude_cis_target_gene": true,
+    "top_k_values": [
+      50,
+      100
+    ],
+    "rank_weight_formula": "1 / log2(rank + 2)",
+    "active_regulator_min_downstream_fdr10": 20,
+    "inert_regulator_max_downstream_fdr10": 2,
+    "technical_qc_sensitivity_min_cells": 50
+  },
+  "modal_budget": {
+    "l40s_all_resource_usd_per_hour": 2.6244,
+    "cpu_4c_32g_usd_per_hour": 0.4452,
+    "phase1_2_authorized_cap_usd": 2.5,
+    "phase1_2_actual_spent_usd": 1.2149,
+    "total_study1_authorized_cap_usd": 15.0,
+    "remaining_study1_cap_usd": 13.7851
+  }
+}

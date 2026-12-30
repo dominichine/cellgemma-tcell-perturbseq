@@ -1,0 +1,48 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Credentials & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Local caches, raw datasets, weights, and large binaries
+data/raw/
+data/downloads/
+data/processed/
+data/reference_docs/
+models/
+weights/
+caches/
+.cache/
+*.h5ad
+*.h5mu
+*.h5
+*.loom
+*.parquet
+*.npz
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.pdf
+*.zip
+*.tar.gz
+*.csv.gz
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,89 @@
+{
+  "phase": "Study 1 Phase 2B (20-Gene Dev Prompt Calibration on L40S)",
+  "blinding_status": "DEV20_ONLY_ALL_220_EVAL_GENES_SEALED",
+  "dev_genes_used": [
+    "BCL9",
+    "COPS6",
+    "COX7B",
+    "CSTF3",
+    "ECHDC2",
+    "EPPK1",
+    "FHIP2B",
+    "GTF3A",
+    "IL2RG",
+    "IRF7",
+    "MAPK1",
+    "MEIS2",
+    "OSBP",
+    "PPIL4",
+    "SLC16A13",
+    "SMAD4",
+    "STAT1",
+    "TIMM44",
+    "VPS18",
+    "ZC3H12A"
+  ],
+  "eval_genes_touched": [],
+  "model_repo": "google/cellgemma-e4b",
+  "model_pinned_sha": "6212145e0131d3744171739ea5232afc6aaa7c76",
+  "run_manifest_sha256": "0a2b4bc0dbd9ccffd4889a742384f66a244f711a5de9d4108927849ba8ce38aa",
+  "input_hashes": {
+    "panel_sha256": "88257613adfcd72b828924e8af0865ae2e40fe2ee7711fa6cc3cd48d0afb0322",
+    "genes_canonical_sha256": "a26f8c3378a1ec8b90f9a0241d5b2070db03a89dd3763731c9a04abccbea64a1",
+    "ntc_npz_sha256": "586ee051a163e6896ad9386f689d4677f187aadf59558fa4cf3c696abfbf0dff",
+    "ntc_meta_sha256": "7164a3f966edcf3eb267eb11b8e1b7f1116b8cfac307cf7007411b3cc451f400",
+    "jurkat_prior_sha256": "d653af49ff015181720074078e2dfbb484a9ccf769ced2b5bdb87b8dfb2a8c58",
+    "kg_sentences_sha256": "789851c4a58e60f2affce93b10bcafddb6b30000aeba1f62714a02afd1e697d3",
+    "script_sha256": "8fc2e45741ce864c04c53217bd9ddd0fab81b30b04e756d1bc4ca23fef1de51f"
+  },
+  "sampling_config": {
+    "temperature": 0.7,
+    "top_p": 1.0,
+    "top_k": -1,
+    "max_tokens": 4096,
+    "stop_token_ids": [
+      1,
+      106
+    ],
+    "base_seed": 20261230
+  },
+  "chunk_timing_records": [
+    {
+      "run_manifest_sha256": "0a2b4bc0dbd9ccffd4889a742384f66a244f711a5de9d4108927849ba8ce38aa",
+      "chunk_n_prompts": 128,
+      "chunk_output_tokens": 137037,
+      "load_seconds": 106.64,
+      "gen_seconds": 223.48,
+      "est_all_resource_usd": 0.2407
+    },
+    {
+      "run_manifest_sha256": "0a2b4bc0dbd9ccffd4889a742384f66a244f711a5de9d4108927849ba8ce38aa",
+      "chunk_n_prompts": 128,
+      "chunk_output_tokens": 96248,
+      "load_seconds": 0.0,
+      "gen_seconds": 222.17,
+      "est_all_resource_usd": 0.162
+    },
+    {
+      "run_manifest_sha256": "0a2b4bc0dbd9ccffd4889a742384f66a244f711a5de9d4108927849ba8ce38aa",
+      "chunk_n_prompts": 64,
+      "chunk_output_tokens": 32021,
+      "load_seconds": 0.0,
+      "gen_seconds": 205.9,
+      "est_all_resource_usd": 0.1501
+    }
+  ],
+  "throughput_and_cost": {
+    "n_generations": 320,
+    "total_output_tokens": 265306,
+    "mean_output_tokens": 829.08,
+    "hit_max_tokens_4096_count": 59,
+    "exceeded_2048_tokens_count": 60,
+    "load_seconds": 106.64,
+    "generation_seconds": 651.55,
+    "aggregate_tok_per_sec": 407.19,
+    "sec_per_prompt": 2.0361,
+    "l40s_all_resource_usd_per_hour": 2.6244,
+    "estimated_all_resource_usd": 0.5527
+  }
+}

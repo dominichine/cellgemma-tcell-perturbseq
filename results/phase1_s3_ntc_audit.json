@@ -1,0 +1,205 @@
+{
+  "phase": "Study 1 Phase 1 (S3 Metadata & Strict NTC-Only Baseline Audit)",
+  "blinding_status": "EVAL_OUTCOMES_100PCT_SEALED_ZERO_TARGETING_ROWS_READ",
+  "targeting_rows_read_count": 0,
+  "ntc_read_audit": {
+    "n_requested_rows": 11018,
+    "n_rows_retained": 11018,
+    "n_contiguous_runs": 36,
+    "n_intervening_excluded_rows_fetched": 0,
+    "n_nnz_fetched": 113479206
+  },
+  "pseudobulk_h5ad_format": "csr_group",
+  "pseudobulk_n_obs_total": 278684,
+  "pseudobulk_n_vars_raw": 18129,
+  "pseudobulk_obs_columns": [
+    "10xrun_id",
+    "_index",
+    "culture_condition",
+    "donor_id",
+    "guide_id",
+    "guide_type",
+    "keep_effective_guides",
+    "keep_for_DE",
+    "keep_min_cells",
+    "keep_test_genes",
+    "keep_total_counts",
+    "log10_n_cells",
+    "n_cells",
+    "perturbed_gene_id",
+    "perturbed_gene_name",
+    "total_counts"
+  ],
+  "pseudobulk_var_columns": [
+    "_index",
+    "gene_ids",
+    "gene_name"
+  ],
+  "guide_type_counts": {
+    "targeting": 267666,
+    "non-targeting": 11018
+  },
+  "donors_found": [
+    "CE0006864",
+    "CE0008162",
+    "CE0008678",
+    "CE0010866"
+  ],
+  "culture_conditions_found": [
+    "Rest",
+    "Stim48hr",
+    "Stim8hr"
+  ],
+  "ntc_summary_by_donor_state": {
+    "CE0006864__Rest": {
+      "n_ntc_guides": 976,
+      "n_ntc_guides_ge_30_cells": 821,
+      "min_cells": 1,
+      "median_cells": 68.0,
+      "max_cells": 484
+    },
+    "CE0008162__Rest": {
+      "n_ntc_guides": 951,
+      "n_ntc_guides_ge_30_cells": 688,
+      "min_cells": 1,
+      "median_cells": 59.0,
+      "max_cells": 471
+    },
+    "CE0008678__Rest": {
+      "n_ntc_guides": 834,
+      "n_ntc_guides_ge_30_cells": 507,
+      "min_cells": 1,
+      "median_cells": 52.5,
+      "max_cells": 1166
+    },
+    "CE0010866__Rest": {
+      "n_ntc_guides": 874,
+      "n_ntc_guides_ge_30_cells": 541,
+      "min_cells": 1,
+      "median_cells": 46.5,
+      "max_cells": 2366
+    },
+    "CE0006864__Stim48hr": {
+      "n_ntc_guides": 980,
+      "n_ntc_guides_ge_30_cells": 875,
+      "min_cells": 1,
+      "median_cells": 74.0,
+      "max_cells": 505
+    },
+    "CE0008162__Stim48hr": {
+      "n_ntc_guides": 973,
+      "n_ntc_guides_ge_30_cells": 723,
+      "min_cells": 1,
+      "median_cells": 59.0,
+      "max_cells": 411
+    },
+    "CE0008678__Stim48hr": {
+      "n_ntc_guides": 827,
+      "n_ntc_guides_ge_30_cells": 515,
+      "min_cells": 1,
+      "median_cells": 49.0,
+      "max_cells": 1375
+    },
+    "CE0010866__Stim48hr": {
+      "n_ntc_guides": 902,
+      "n_ntc_guides_ge_30_cells": 587,
+      "min_cells": 1,
+      "median_cells": 49.0,
+      "max_cells": 2051
+    },
+    "CE0006864__Stim8hr": {
+      "n_ntc_guides": 978,
+      "n_ntc_guides_ge_30_cells": 865,
+      "min_cells": 1,
+      "median_cells": 70.0,
+      "max_cells": 562
+    },
+    "CE0008162__Stim8hr": {
+      "n_ntc_guides": 967,
+      "n_ntc_guides_ge_30_cells": 703,
+      "min_cells": 1,
+      "median_cells": 54.0,
+      "max_cells": 408
+    },
+    "CE0008678__Stim8hr": {
+      "n_ntc_guides": 841,
+      "n_ntc_guides_ge_30_cells": 511,
+      "min_cells": 1,
+      "median_cells": 48.0,
+      "max_cells": 1013
+    },
+    "CE0010866__Stim8hr": {
+      "n_ntc_guides": 915,
+      "n_ntc_guides_ge_30_cells": 589,
+      "min_cells": 1,
+      "median_cells": 49.0,
+      "max_cells": 2172
+    }
+  },
+  "n_canonical_genes_in_kg": 17994,
+  "n_clean_library_genes": 10210,
+  "n_genes_present_all3_states": 12563,
+  "n_nadig_jurkat_perturbed_genes": 2393,
+  "n_replogle_k562_perturbed_genes": 9866,
+  "jurkat_h5ad_obs_cols": [
+    "UMI_count",
+    "cell_barcode",
+    "gem_group",
+    "gene",
+    "gene_id",
+    "gene_transcript",
+    "mitopercent",
+    "sgID_AB",
+    "transcript",
+    "z_gemgroup_UMI"
+  ],
+  "jurkat_h5ad_var_cols": [
+    "chr",
+    "class",
+    "cv",
+    "end",
+    "fano",
+    "gene_id",
+    "gene_name",
+    "in_matrix",
+    "length",
+    "mean",
+    "start",
+    "std",
+    "strand"
+  ],
+  "k562_bulk_obs_cols": [
+    "TE_ratio",
+    "UMI_count_unfiltered",
+    "anderson_darling_counts",
+    "cnv_score_z",
+    "control_expr",
+    "core_control",
+    "energy_test_p_value",
+    "fold_expr",
+    "gene_transcript",
+    "mann_whitney_counts",
+    "mean_leverage_score",
+    "mitopercent",
+    "num_cells_filtered",
+    "num_cells_unfiltered",
+    "pct_expr",
+    "std_leverage_score",
+    "z_gemgroup_UMI"
+  ],
+  "ntc_top1000_overlap_rest_vs_stim8": 585,
+  "ntc_top1000_overlap_rest_vs_stim48": 672,
+  "jurkat_prior_gene_overlap_count": 16914,
+  "extracted_file_sha256s": {
+    "genes_canonical_json": "a26f8c3378a1ec8b90f9a0241d5b2070db03a89dd3763731c9a04abccbea64a1",
+    "ntc_baselines_log1p_npz": "586ee051a163e6896ad9386f689d4677f187aadf59558fa4cf3c696abfbf0dff",
+    "ntc_baselines_meta_json": "7164a3f966edcf3eb267eb11b8e1b7f1116b8cfac307cf7007411b3cc451f400",
+    "prereveal_gene_catalog_json": "899d0a116f9969be5d67c74241a55149c5df910db1b0bd0c94fc27ce4844ec56",
+    "jurkat_mean_delta_global_json": "d653af49ff015181720074078e2dfbb484a9ccf769ced2b5bdb87b8dfb2a8c58"
+  },
+  "timing": {
+    "download_seconds": 1787.42,
+    "total_elapsed_seconds": 1922.67
+  },
+  "estimated_all_resource_cpu_usd": 0.3388
+}
