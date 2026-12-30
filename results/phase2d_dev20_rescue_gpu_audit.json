@@ -1,0 +1,94 @@
+{
+  "phase": "Study 1 Phase 2D (Dev-20 3-Arm Ribosomal-Rescue Calibration on L40S)",
+  "blinding_status": "DEV20_ONLY_ALL_220_EVAL_GENES_SEALED",
+  "dev_genes_used": [
+    "CCDC102A",
+    "CCL5",
+    "CD247",
+    "CD28",
+    "CFP",
+    "CUL7",
+    "DSTYK",
+    "GRAMD2B",
+    "HUWE1",
+    "IL10RA",
+    "KMT2D",
+    "MED16",
+    "MTG2",
+    "NDUFS5",
+    "NR4A1",
+    "PABIR1",
+    "SFTPC",
+    "SIX3",
+    "TRAPPC8",
+    "UXT"
+  ],
+  "eval_genes_touched": [],
+  "model_repo": "google/cellgemma-e4b",
+  "model_pinned_sha": "6212145e0131d3744171739ea5232afc6aaa7c76",
+  "run_manifest_sha256": "0e66e3d48a49882e8f0e499bf76fdbc683b106f585f12bb45501767478a2a8bc",
+  "input_hashes": {
+    "panel_sha256": "c59dac3d1882ac51c773b7650f6db106aa5bc100c44d4b92d42f107a29602d28",
+    "ntc_npz_sha256": "586ee051a163e6896ad9386f689d4677f187aadf59558fa4cf3c696abfbf0dff",
+    "rescue_ref_sha256": "7ede9ebdf52454a1e9660c04fdf4c056c4e843d22204ccbc96eec378deee988c",
+    "jurkat_prior_sha256": "d653af49ff015181720074078e2dfbb484a9ccf769ced2b5bdb87b8dfb2a8c58",
+    "kg_sentences_sha256": "789851c4a58e60f2affce93b10bcafddb6b30000aeba1f62714a02afd1e697d3",
+    "script_sha256": "591ae65044deee02f5dc5ee87f2b6cf604c7b1fd2c35e2e1f2b0af1901b149eb"
+  },
+  "sampling_config": {
+    "temperature": 0.7,
+    "top_p": 1.0,
+    "top_k": -1,
+    "max_tokens": 2048,
+    "stop_token_ids": [
+      1,
+      106
+    ],
+    "base_seed": 20261231
+  },
+  "chunk_timing_records": [
+    {
+      "run_manifest_sha256": "0e66e3d48a49882e8f0e499bf76fdbc683b106f585f12bb45501767478a2a8bc",
+      "chunk_n_prompts": 128,
+      "chunk_output_tokens": 37677,
+      "load_seconds": 72.93,
+      "gen_seconds": 88.87,
+      "est_all_resource_usd": 0.118
+    },
+    {
+      "run_manifest_sha256": "0e66e3d48a49882e8f0e499bf76fdbc683b106f585f12bb45501767478a2a8bc",
+      "chunk_n_prompts": 128,
+      "chunk_output_tokens": 166013,
+      "load_seconds": 0.0,
+      "gen_seconds": 108.09,
+      "est_all_resource_usd": 0.0788
+    },
+    {
+      "run_manifest_sha256": "0e66e3d48a49882e8f0e499bf76fdbc683b106f585f12bb45501767478a2a8bc",
+      "chunk_n_prompts": 128,
+      "chunk_output_tokens": 128513,
+      "load_seconds": 0.0,
+      "gen_seconds": 98.7,
+      "est_all_resource_usd": 0.072
+    },
+    {
+      "run_manifest_sha256": "0e66e3d48a49882e8f0e499bf76fdbc683b106f585f12bb45501767478a2a8bc",
+      "chunk_n_prompts": 96,
+      "chunk_output_tokens": 7383,
+      "load_seconds": 0.0,
+      "gen_seconds": 74.06,
+      "est_all_resource_usd": 0.054
+    }
+  ],
+  "throughput_and_cost": {
+    "n_generations": 480,
+    "total_output_tokens": 339586,
+    "mean_output_tokens": 707.47,
+    "load_seconds": 72.93,
+    "generation_seconds": 369.72,
+    "aggregate_tok_per_sec": 918.5,
+    "sec_per_prompt": 0.7703,
+    "l40s_all_resource_usd_per_hour": 2.6244,
+    "estimated_all_resource_usd": 0.3227
+  }
+}

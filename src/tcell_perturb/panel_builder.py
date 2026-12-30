@@ -112,8 +112,15 @@ def build_prereveal_panel(
     min_expressed_log1p: float = 0.15,
     max_unexpressed_log1p: float = 0.01,
     min_string_triples_s4: int = 10,
+    exclude_from_eval_genes: set[str] | frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    """Deterministically build the 240-gene 4-stratum pre-reveal panel (zero outcome peeking)."""
+    """Deterministically build the 240-gene 4-stratum pre-reveal panel (zero outcome peeking).
+
+    When `exclude_from_eval_genes` is provided (e.g. genes historically inspected in an earlier
+    dev calibration split or causal diagnostic), any colliding gene in an `eval` stratum is
+    deterministically replaced from that stratum's (or S3 tercile's) remaining seeded permutation
+    tail, keeping the `dev` split and all non-colliding `eval` selections invariant.
+    """
     rng = np.random.default_rng(seed)
     states = sorted(ntc_mean_log1p_by_state.keys())
     if not states:
@@ -133,16 +140,159 @@ def build_prereveal_panel(
     jurkat_up = {g.upper() for g in jurkat_perturbed_genes}
     k562_up = {g.upper() for g in k562_perturbed_genes}
     top1000_up = {g.upper() for g in ntc_top1000_union}
+    exclude_eval_up = {str(g).strip().upper() for g in exclude_from_eval_genes}
 
-    def _split_dev_eval(genes_list: list[str], n_dev: int, n_eval: int) -> tuple[list[str], list[str]]:
+    def _draw_perm_split(
+        genes_list: list[str], n_dev: int, n_eval: int
+    ) -> tuple[list[str], list[str], list[str]]:
         n_need = n_dev + n_eval
         if len(genes_list) < n_need:
             raise ValueError(f"Insufficient candidates: need {n_need}, found {len(genes_list)}.")
         perm = rng.permutation(sorted(genes_list)).tolist()
-        chosen = perm[:n_need]
-        return sorted(chosen[:n_dev]), sorted(chosen[n_dev:n_need])
+        return sorted(perm[:n_dev]), list(perm[n_dev:n_need]), list(perm[n_need:])
 
-    used: set[str] = set()
+    used_initial: set[str] = set()
+
+    # S2 FIRST (so pre-registered canonical non-Jurkat T-cell regulators are prioritized cleanly)
+    s2_candidates = sorted(
+        {
+            g
+            for g in CANONICAL_TCELL_REGULATOR_POOL
+            if g in gene_max_expr
+            and g not in jurkat_up
+            and gene_max_expr[g] >= min_expressed_log1p
+        }
+    )
+    s2_dev, s2_eval_raw, s2_backup = _draw_perm_split(s2_candidates, s2_counts[0], s2_counts[1])
+    used_initial.update(s2_dev)
+    used_initial.update(s2_eval_raw)
+
+    # S1: Jurkat-seen expressed genes
+    s1_all = [
+        g
+        for g in eligible_set
+        if g not in used_initial and g in jurkat_up and gene_max_expr[g] >= min_expressed_log1p
+    ]
+    s1_dev, s1_eval_raw, s1_backup = _draw_perm_split(s1_all, s1_counts[0], s1_counts[1])
+    used_initial.update(s1_dev)
+    used_initial.update(s1_eval_raw)
+
+    # S3: Unbiased random expressed unseen genes balanced across 3 NTC expression terciles
+    s3_pool = sorted(
+        g
+        for g in eligible_set
+        if g not in used_initial
+        and g not in jurkat_up
+        and g not in k562_up
+        and gene_max_expr[g] >= min_expressed_log1p
+    )
+    n_s3_dev, n_s3_eval = s3_counts
+    n_s3_total = n_s3_dev + n_s3_eval
+    if len(s3_pool) < n_s3_total:
+        raise ValueError(f"Insufficient S3 expressed unseen genes: need {n_s3_total}, found {len(s3_pool)}.")
+    s3_sorted_by_expr = sorted(s3_pool, key=lambda g: (gene_max_expr[g], g))
+    terciles = np.array_split(np.array(s3_sorted_by_expr, dtype=object), 3)
+    s3_chosen: list[tuple[str, str]] = []
+    s3_backup_by_tercile: dict[str, list[str]] = {}
+    per_t_base = n_s3_total // 3
+    per_t_rem = n_s3_total % 3
+    for t_idx, t_arr in enumerate(terciles):
+        t_label = f"S3_tercile_{t_idx + 1}"
+        take = per_t_base + (1 if t_idx < per_t_rem else 0)
+        t_perm = rng.permutation(sorted(str(x) for x in t_arr.tolist())).tolist()
+        for g in t_perm[:take]:
+            s3_chosen.append((g, t_label))
+        s3_backup_by_tercile[t_label] = list(t_perm[take:])
+    tercile_map = dict(s3_chosen)
+    s3_genes_perm = rng.permutation(sorted(tercile_map.keys())).tolist()
+    s3_dev = sorted(s3_genes_perm[:n_s3_dev])
+    s3_eval_raw = list(s3_genes_perm[n_s3_dev:n_s3_total])
+    used_initial.update(s3_dev)
+    used_initial.update(s3_eval_raw)
+
+    # S4: Unexpressed negative controls (absent from top-1000 Source in all states, bottom NTC expr, rich STRING KG)
+    s4_pool = sorted(
+        g
+        for g in eligible_set
+        if g not in used_initial
+        and g not in top1000_up
+        and gene_max_expr[g] <= max_unexpressed_log1p
+        and count_string_triples(kg_sentences[g]) >= min_string_triples_s4
+    )
+    s4_dev, s4_eval_raw, s4_backup = _draw_perm_split(s4_pool, s4_counts[0], s4_counts[1])
+    used_initial.update(s4_dev)
+    used_initial.update(s4_eval_raw)
+
+    # Deterministic in-stratum replacement of any eval gene in `exclude_from_eval_genes`
+    forbidden: set[str] = set(used_initial) | exclude_eval_up
+    replaced_eval_events: list[dict[str, str]] = []
+
+    def _replace_excluded(
+        stratum_name: str, eval_list: list[str], backup_pool: list[str]
+    ) -> list[str]:
+        if not exclude_eval_up:
+            return sorted(eval_list)
+        out: list[str] = []
+        cursor = 0
+        for g in eval_list:
+            if g not in exclude_eval_up:
+                out.append(g)
+                continue
+            replacement = None
+            while cursor < len(backup_pool):
+                cand = backup_pool[cursor]
+                cursor += 1
+                if cand not in forbidden:
+                    replacement = cand
+                    break
+            if replacement is None:
+                raise ValueError(
+                    f"Insufficient backup candidates in {stratum_name} to replace excluded eval gene {g}."
+                )
+            forbidden.add(replacement)
+            out.append(replacement)
+            replaced_eval_events.append(
+                {"stratum": stratum_name, "excluded_gene": g, "replacement_gene": replacement}
+            )
+        return sorted(out)
+
+    s2_eval = _replace_excluded("S2_unseen_canonical_tcell", s2_eval_raw, s2_backup)
+    s1_eval = _replace_excluded("S1_jurkat_seen", s1_eval_raw, s1_backup)
+
+    # For S3, replace excluded eval genes from the SAME expression tercile backup tail
+    s3_eval_out: list[str] = []
+    if not exclude_eval_up:
+        s3_eval_out = sorted(s3_eval_raw)
+    else:
+        t_cursors = {k: 0 for k in s3_backup_by_tercile}
+        for g in s3_eval_raw:
+            if g not in exclude_eval_up:
+                s3_eval_out.append(g)
+                continue
+            t_label = tercile_map[g]
+            b_pool = s3_backup_by_tercile[t_label]
+            replacement = None
+            while t_cursors[t_label] < len(b_pool):
+                cand = b_pool[t_cursors[t_label]]
+                t_cursors[t_label] += 1
+                if cand not in forbidden:
+                    replacement = cand
+                    break
+            if replacement is None:
+                raise ValueError(
+                    f"Insufficient backup candidates in S3 ({t_label}) to replace excluded eval gene {g}."
+                )
+            forbidden.add(replacement)
+            tercile_map[replacement] = t_label
+            s3_eval_out.append(replacement)
+            replaced_eval_events.append(
+                {"stratum": "S3_unbiased_expressed_unseen", "excluded_gene": g, "replacement_gene": replacement}
+            )
+        s3_eval_out.sort()
+    s3_eval = s3_eval_out
+
+    s4_eval = _replace_excluded("S4_unexpressed_neg_control", s4_eval_raw, s4_backup)
+
     panel_records: list[dict[str, Any]] = []
 
     def _add_records(
@@ -152,7 +302,6 @@ def build_prereveal_panel(
         subtag_fn,
     ) -> None:
         for g in genes_sub:
-            used.add(g)
             panel_records.append(
                 {
                     "gene": g,
@@ -168,17 +317,6 @@ def build_prereveal_panel(
                 }
             )
 
-    # S2 FIRST (so pre-registered canonical non-Jurkat T-cell regulators are prioritized cleanly)
-    s2_candidates = [
-        g
-        for g in CANONICAL_TCELL_REGULATOR_POOL
-        if g in gene_max_expr
-        and g not in jurkat_up
-        and gene_max_expr[g] >= min_expressed_log1p
-    ]
-    # Deduplicate while preserving deterministic sort
-    s2_candidates = sorted(set(s2_candidates))
-    s2_dev, s2_eval = _split_dev_eval(s2_candidates, s2_counts[0], s2_counts[1])
     _add_records(
         s2_dev,
         "S2_unseen_canonical_tcell",
@@ -191,14 +329,6 @@ def build_prereveal_panel(
         "eval",
         lambda g: "S2a_k562_seen" if g in k562_up else "S2b_never_perturbed_in_SFT",
     )
-
-    # S1: Jurkat-seen expressed genes (prioritize any canonical T-cell gene that WAS in Jurkat + random Jurkat-seen)
-    s1_all = [
-        g
-        for g in eligible_set
-        if g not in used and g in jurkat_up and gene_max_expr[g] >= min_expressed_log1p
-    ]
-    s1_dev, s1_eval = _split_dev_eval(s1_all, s1_counts[0], s1_counts[1])
     _add_records(
         s1_dev,
         "S1_jurkat_seen",
@@ -211,47 +341,8 @@ def build_prereveal_panel(
         "eval",
         lambda g: "S1_canonical_tcell_in_jurkat" if g in CANONICAL_TCELL_REGULATOR_POOL else "S1_jurkat_core_sample",
     )
-
-    # S3: Unbiased random expressed unseen genes balanced across 3 NTC expression terciles
-    s3_pool = sorted(
-        g
-        for g in eligible_set
-        if g not in used
-        and g not in jurkat_up
-        and g not in k562_up
-        and gene_max_expr[g] >= min_expressed_log1p
-    )
-    n_s3_dev, n_s3_eval = s3_counts
-    n_s3_total = n_s3_dev + n_s3_eval
-    if len(s3_pool) < n_s3_total:
-        raise ValueError(f"Insufficient S3 expressed unseen genes: need {n_s3_total}, found {len(s3_pool)}.")
-    s3_sorted_by_expr = sorted(s3_pool, key=lambda g: (gene_max_expr[g], g))
-    terciles = np.array_split(np.array(s3_sorted_by_expr, dtype=object), 3)
-    s3_chosen: list[tuple[str, str]] = []
-    per_t_base = n_s3_total // 3
-    per_t_rem = n_s3_total % 3
-    for t_idx, t_arr in enumerate(terciles):
-        take = per_t_base + (1 if t_idx < per_t_rem else 0)
-        picked = rng.permutation(sorted(str(x) for x in t_arr.tolist())).tolist()[:take]
-        for g in picked:
-            s3_chosen.append((g, f"S3_tercile_{t_idx + 1}"))
-    tercile_map = dict(s3_chosen)
-    s3_genes_perm = rng.permutation(sorted(tercile_map.keys())).tolist()
-    s3_dev = sorted(s3_genes_perm[:n_s3_dev])
-    s3_eval = sorted(s3_genes_perm[n_s3_dev:n_s3_total])
     _add_records(s3_dev, "S3_unbiased_expressed_unseen", "dev", lambda g: tercile_map[g])
     _add_records(s3_eval, "S3_unbiased_expressed_unseen", "eval", lambda g: tercile_map[g])
-
-    # S4: Unexpressed negative controls (absent from top-1000 Source in all states, bottom NTC expr, rich STRING KG)
-    s4_pool = sorted(
-        g
-        for g in eligible_set
-        if g not in used
-        and g not in top1000_up
-        and gene_max_expr[g] <= max_unexpressed_log1p
-        and count_string_triples(kg_sentences[g]) >= min_string_triples_s4
-    )
-    s4_dev, s4_eval = _split_dev_eval(s4_pool, s4_counts[0], s4_counts[1])
     _add_records(
         s4_dev,
         "S4_unexpressed_neg_control",
@@ -267,13 +358,19 @@ def build_prereveal_panel(
 
     panel_records.sort(key=lambda r: (r["stratum"], r["split"], r["gene"]))
     assert len({r["gene"] for r in panel_records}) == len(panel_records)
+    final_dev = {r["gene"] for r in panel_records if r["split"] == "dev"}
+    final_eval = {r["gene"] for r in panel_records if r["split"] == "eval"}
+    assert final_dev.isdisjoint(final_eval)
+    assert final_eval.isdisjoint(exclude_eval_up)
 
     manifest_core = {
         "seed": int(seed),
         "states_used_for_ntc_expression": states,
+        "excluded_from_eval_genes": sorted(exclude_eval_up),
+        "eval_exclusion_replacements": replaced_eval_events,
         "n_total": len(panel_records),
-        "n_dev": sum(1 for r in panel_records if r["split"] == "dev"),
-        "n_eval": sum(1 for r in panel_records if r["split"] == "eval"),
+        "n_dev": len(final_dev),
+        "n_eval": len(final_eval),
         "records": panel_records,
     }
     panel_sha = hashlib.sha256(

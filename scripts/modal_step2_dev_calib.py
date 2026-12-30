@@ -737,7 +737,11 @@ def run_dev20_prompt_calibration_gpu(
 
 
 @app.local_entrypoint()
-def main(panel_path: str = "results/study1_prereveal_panel_lock.json", skip_cpu: bool = False) -> None:
+def main(
+    panel_path: str = "results/study1_prereveal_panel_lock.json",
+    skip_cpu: bool = False,
+    cpu_only: bool = False,
+) -> None:
     panel = json.loads(Path(panel_path).read_text(encoding="utf-8"))
     dev_genes = sorted(r["gene"] for r in panel["records"] if r["split"] == "dev")
     eval_genes = sorted(r["gene"] for r in panel["records"] if r["split"] == "eval")
@@ -758,6 +762,8 @@ def main(panel_path: str = "results/study1_prereveal_panel_lock.json", skip_cpu:
             f"s1_jurkat={cpu_res['n_s1_jurkat_lookup_genes']}, "
             f"cpu=${cpu_res['estimated_all_resource_cpu_usd']:.4f} ==="
         )
+    if cpu_only:
+        return
 
     gpu_res = run_dev20_prompt_calibration_gpu.remote(
         dev_genes=dev_genes,

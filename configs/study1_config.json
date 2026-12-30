@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "study_id": "cellgemma-gse314342-cd4-tcell-study1",
-  "status": "phase2_complete_awaiting_dom_phase3_design_and_gate1",
+  "status": "gate1_ready_eval220_sealed",
   "dataset": {
     "citation": "Zhu, Dann, Yan, Satpathy, Pritchard & Marson et al., Cell (2026)",
     "geo_accession": "GSE314342",
@@ -55,7 +55,9 @@
         "eval": 28
       }
     },
-    "min_string_triples_for_s4": 10
+    "min_string_triples_for_s4": 10,
+    "technical_qc_filter": "keep_min_cells_and_keep_total_counts_all3_states",
+    "locked_panel_sha256": "dba38ac5a8525f7c6570bad64981be53ebd805bcd5aba8436fcadf9e09a50a42"
   },
   "prompting": {
     "temperature": 0.7,
@@ -72,9 +74,13 @@
     "phase2_max_tokens": 4096,
     "phase2_ntc_draws_per_state": 4,
     "frozen_eval_regime": "jurkat_global",
+    "frozen_eval_arms": [
+      "raw_flex",
+      "flex_rescue_10x3p"
+    ],
     "frozen_eval_max_tokens": 2048,
-    "frozen_eval_ntc_draws_per_state": 6,
-    "phase2_calib_notes": "jurkat_global__tok2048 beat unconditioned and tok4096; Phase 2C proved 10x Flex 0-RPL/RPS probe-drop unipolar collapse vs 3-prime controls."
+    "frozen_eval_ntc_draws_per_state": 8,
+    "phase2_calib_notes": "Phase 2A froze jurkat_global + tok2048; Phase 2C proved 10x Flex 0-RPL/RPS probe-drop unipolar collapse; Phase 2D proved flex_rescue_10x3p drops collapse 82.5% -> 9.4% and lifts active top100_z +0.087 -> +0.588 (beating B1 STRING-KG and B2 Jurkat)."
   },
   "scoring": {
     "exclude_cis_target_gene": true,
@@ -91,8 +97,9 @@
     "l40s_all_resource_usd_per_hour": 2.6244,
     "cpu_4c_32g_usd_per_hour": 0.4452,
     "phase1_2_authorized_cap_usd": 2.5,
-    "phase1_2_actual_spent_usd": 1.2149,
+    "phase1_2_actual_spent_usd": 1.5682,
+    "phase3_hard_cap_usd": 11.5,
     "total_study1_authorized_cap_usd": 15.0,
-    "remaining_study1_cap_usd": 13.7851
+    "remaining_study1_cap_usd": 13.4318
   }
 }

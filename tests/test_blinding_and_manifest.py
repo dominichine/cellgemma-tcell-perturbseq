@@ -13,6 +13,7 @@ from tcell_perturb.cellgemma_serving import (
     compute_run_manifest_sha256,
     derive_task_seed,
     make_task_uid,
+    merge_unprobed_rescue_profile,
     parse_and_deduplicate_genes,
     slice_csr_rows_strict_contiguous,
     validate_checkpoint_record,
@@ -189,29 +190,106 @@ def test_panel_builder_rejects_outcome_columns_and_builds_disjoint_strata():
     assert panel["panel_sha256"] == panel2["panel_sha256"]
 
 
+def test_merge_unprobed_rescue_profile_preserves_all_native_probed_genes():
+    native_genes = ["CD3E", "IL7R", "STAT1", "GAP"]
+    native_expr = np.array([4.2, 3.1, 1.5, 0.0], dtype=np.float32)
+    # Include an overlapping probed gene ("CD3E") with a conflicting value AND a zero/negative unprobed gene
+    rescue = {"CD3E": 99.0, "RPS2": 8.05, "EEF1A1": 8.03, "ZERO_GENE": 0.0, "NEG_GENE": -1.0}
+    merged_expr, merged_genes = merge_unprobed_rescue_profile(native_expr, native_genes, rescue)
+
+    # All native genes keep exact original indices, values, and relative ordering (CD3E never overwritten!)
+    assert merged_genes[: len(native_genes)] == native_genes
+    np.testing.assert_allclose(merged_expr[: len(native_genes)], native_expr)
+    # Only strictly positive unprobed genes are appended in deterministic sorted order
+    assert merged_genes[len(native_genes) :] == ["EEF1A1", "RPS2"]
+    np.testing.assert_allclose(merged_expr[len(native_genes) :], [8.03, 8.05], rtol=1e-5)
+
+
+def test_panel_builder_exclude_from_eval_preserves_dev_and_eliminates_overlap():
+    jurkat_genes = {f"JURKAT_{i}" for i in range(80)}
+    k562_genes = {f"JURKAT_{i}" for i in range(20)} | set(CANONICAL_TCELL_REGULATOR_POOL[:20])
+    s2_genes = list(CANONICAL_TCELL_REGULATOR_POOL[:110])
+    s3_genes = [f"UNSEEN_EXPR_{i}" for i in range(120)]
+    s4_genes = [f"UNEXPR_NEG_{i}" for i in range(50)]
+    all_genes = sorted(set(jurkat_genes) | set(s2_genes) | set(s3_genes) | set(s4_genes))
+    kg = {g: "\n".join([g] + [f"{g} functional P_{j}" for j in range(12)]) for g in all_genes}
+    expr = {g: (0.001 if g.startswith("UNEXPR_NEG_") else 0.5 + (i % 20) * 0.2) for i, g in enumerate(all_genes)}
+    top1000 = {g for g in all_genes if not g.startswith("UNEXPR_NEG_")}
+
+    base = build_prereveal_panel(
+        eligible_library_genes=all_genes,
+        ntc_mean_log1p_by_state={"Rest": expr, "Stim8hr": expr},
+        ntc_top1000_union=top1000,
+        kg_sentences=kg,
+        jurkat_perturbed_genes=jurkat_genes,
+        k562_perturbed_genes=k562_genes,
+        seed=20261230,
+    )
+    base_dev = {r["gene"] for r in base["records"] if r["split"] == "dev"}
+    # Pick 1 eval gene from each of S1, S2, S3, S4 to exclude
+    to_exclude = set()
+    for st in (
+        "S1_jurkat_seen",
+        "S2_unseen_canonical_tcell",
+        "S3_unbiased_expressed_unseen",
+        "S4_unexpressed_neg_control",
+    ):
+        to_exclude.add(next(r["gene"] for r in base["records"] if r["stratum"] == st and r["split"] == "eval"))
+
+    cleaned = build_prereveal_panel(
+        eligible_library_genes=all_genes,
+        ntc_mean_log1p_by_state={"Rest": expr, "Stim8hr": expr},
+        ntc_top1000_union=top1000,
+        kg_sentences=kg,
+        jurkat_perturbed_genes=jurkat_genes,
+        k562_perturbed_genes=k562_genes,
+        seed=20261230,
+        exclude_from_eval_genes=to_exclude,
+    )
+    cleaned_dev = {r["gene"] for r in cleaned["records"] if r["split"] == "dev"}
+    cleaned_eval = {r["gene"] for r in cleaned["records"] if r["split"] == "eval"}
+    assert cleaned_dev == base_dev
+    assert cleaned_eval.isdisjoint(to_exclude)
+    assert cleaned_eval.isdisjoint(cleaned_dev)
+    assert len({r["gene"] for r in cleaned["records"]}) == 240
+    assert len(cleaned["eval_exclusion_replacements"]) == 4
+
+
 def test_committed_phase1_and_phase2_artifacts_preserve_eval_blinding_and_budget():
     import json
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
     p1 = json.loads((root / "results/phase1_s3_ntc_audit.json").read_text(encoding="utf-8"))
+    p1b = json.loads((root / "results/phase1b_qc_and_rescue_ref_audit.json").read_text(encoding="utf-8"))
     panel = json.loads((root / "results/study1_prereveal_panel_lock.json").read_text(encoding="utf-8"))
     p2_ext = json.loads((root / "results/phase2_dev20_extraction_audit.json").read_text(encoding="utf-8"))
     p2_gpu = json.loads((root / "results/phase2_dev20_gpu_audit.json").read_text(encoding="utf-8"))
     p2c = json.loads((root / "results/phase2c_causal_diag_summary.json").read_text(encoding="utf-8"))
+    p2d_gpu = json.loads((root / "results/phase2d_dev20_rescue_gpu_audit.json").read_text(encoding="utf-8"))
+    p2d_sum = json.loads((root / "results/phase2d_dev_rescue_summary.json").read_text(encoding="utf-8"))
     bill = json.loads((root / "results/phase1_2_modal_billing.json").read_text(encoding="utf-8"))
+    cfg = json.loads((root / "configs/study1_config.json").read_text(encoding="utf-8"))
 
-    # Blinding invariants across Phases 1, 2, and 2C
+    # Blinding invariants across Phases 1, 1B, 2, 2C, and 2D
     assert p1["targeting_rows_read_count"] == 0
     assert p1["ntc_read_audit"]["n_intervening_excluded_rows_fetched"] == 0
+    assert p1b["blinding_status"] == "ZERO_EXPRESSION_TARGETING_ROWS_READ_ZERO_DE_OUTCOMES_ACCESSED"
     assert p2_ext["eval_genes_read_count"] == 0
     assert p2_gpu["eval_genes_touched"] == []
+    assert p2d_gpu["eval_genes_touched"] == []
     assert panel["n_total"] == 240 and panel["n_dev"] == 20 and panel["n_eval"] == 220
+    assert cfg["panel_design"]["locked_panel_sha256"] == panel["panel_sha256"]
 
     dev_set = {r["gene"] for r in panel["records"] if r["split"] == "dev"}
     eval_set = {r["gene"] for r in panel["records"] if r["split"] == "eval"}
+    old_dev_set = set(p2_gpu["dev_genes_used"])
     assert dev_set.isdisjoint(eval_set)
-    assert set(p2_gpu["dev_genes_used"]) == dev_set
+    assert set(p2d_gpu["dev_genes_used"]) == dev_set
+    # Zero overlap between ANY gene exposed in Phase 2A, 2C, or 2D and the 220 held-out eval genes!
+    all_historically_exposed = old_dev_set | dev_set | {"MYC"}
+    assert all_historically_exposed.isdisjoint(eval_set)
+    assert set(panel["excluded_from_eval_genes"]) == (old_dev_set | {"MYC"})
 
     # Phase 2C causal diagnostic verified 0 RPL/RPS in 10x Flex and 0/10 zero-down collapse on 3' controls
     assert p2c["gwcd4i_flex_rpl_rps_gene_count_in_panel"] == 0
@@ -219,6 +297,29 @@ def test_committed_phase1_and_phase2_artifacts_preserve_eval_blinding_and_budget
     assert p2c["arms"]["B_jurkat_3prime_hf"]["zero_down_collapse_count"] == 0
     assert p2c["arms"]["C_parse_cd4_3prime_hf"]["zero_down_collapse_count"] == 0
     assert p2c["arms"]["E_gwcd4i_flex_rest_hf"]["zero_down_collapse_count"] >= 7
+
+    # Phase 2D confirmed flex_rescue_10x3p rescues unipolar collapse and beats raw_flex on dev-20
+    assert p2d_sum["selected_rescue_arm_for_phase3"] == "flex_rescue_10x3p"
+    assert p2d_sum["arm_comparison"]["raw_flex"]["zero_down_collapse_rate"] > 0.75
+    assert p2d_sum["arm_comparison"]["flex_rescue_10x3p"]["zero_down_collapse_rate"] < 0.15
+    assert (
+        p2d_sum["arm_comparison"]["flex_rescue_10x3p"]["active_top100_mean_signed_z"]
+        > p2d_sum["arm_comparison"]["raw_flex"]["active_top100_mean_signed_z"]
+    )
+
+    # Phase 3 runner static blinding guard: no code line references DE_stats.h5ad
+    import ast
+
+    p3_tree = ast.parse((root / "scripts/modal_step3_eval_infer.py").read_text(encoding="utf-8"))
+    doc_nodes = set()
+    for node in ast.walk(p3_tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                doc_nodes.add(id(first.value))
+    for node in ast.walk(p3_tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in doc_nodes:
+            assert "DE_stats" not in node.value
 
     # Actual Modal spend strictly within authorized Phase 1-2 cap ($2.50) and total Study 1 cap ($15.00)
     assert bill["actual_total_usd"] <= 2.50

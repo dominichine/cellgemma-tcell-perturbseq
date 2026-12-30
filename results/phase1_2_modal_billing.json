@@ -2,18 +2,26 @@
   "environment": "research",
   "phase1_2_authorized_cap_usd": 2.5,
   "total_study1_authorized_cap_usd": 15.0,
-  "n_billing_rows": 22,
-  "n_apps": 5,
-  "actual_total_usd": 1.21494706,
-  "actual_remaining_phase1_2_cap_usd": 1.28505294,
-  "actual_remaining_study1_cap_usd": 13.78505294,
+  "n_billing_rows": 31,
+  "n_apps": 8,
+  "actual_total_usd": 1.56821971,
+  "actual_remaining_phase1_2_cap_usd": 0.93178029,
+  "actual_remaining_study1_cap_usd": 13.43178029,
   "by_resource_usd": {
-    "CPU": 0.38985465,
-    "L40S": 0.56154787,
-    "Memory": 0.25589314,
-    "Network Egress": 0.0076514
+    "CPU": 0.44307628,
+    "L40S": 0.82577557,
+    "Memory": 0.2917149,
+    "Network Egress": 0.00765296
   },
   "by_app_usd": {
+    "ap-0757R38y6Kd6bqmecz5Ysj": {
+      "description": "cellgemma-study1-phase2-dev-calib",
+      "total_usd": 0.00324045,
+      "by_resource_usd": {
+        "CPU": 0.00193283,
+        "Memory": 0.00130762
+      }
+    },
     "ap-DagO2cWLSHbG1gfz9HYFYN": {
       "description": "cellgemma-study1-phase2-dev-calib",
       "total_usd": 0.70088239,
@@ -22,6 +30,16 @@
         "L40S": 0.4388319,
         "Memory": 0.1026454,
         "Network Egress": 0.00207876
+      }
+    },
+    "ap-Sg2QPeAoMCu4tkHdmQqaTw": {
+      "description": "cellgemma-study1-phase2d-rescue-calib",
+      "total_usd": 0.34846208,
+      "by_resource_usd": {
+        "CPU": 0.0502431,
+        "L40S": 0.2642277,
+        "Memory": 0.0339911,
+        "Network Egress": 1.8e-07
       }
     },
     "ap-UgMp89ZlnHL6G3KjBgGo4s": {
@@ -61,6 +79,15 @@
         "L40S": 0.01105504,
         "Memory": 0.00178785,
         "Network Egress": 0.00059902
+      }
+    },
+    "ap-tm7gtbfmLuuMKuCmY9Ebjf": {
+      "description": "cellgemma-study1-phase1b-qc-and-ref",
+      "total_usd": 0.00157012,
+      "by_resource_usd": {
+        "CPU": 0.0010457,
+        "Memory": 0.00052304,
+        "Network Egress": 1.38e-06
       }
     }
   }

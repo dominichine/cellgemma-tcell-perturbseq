@@ -31,16 +31,46 @@ PREAMBLE_UNCONDITIONED = (
     "the single-cell sample, as represented by the cell sentence in 'Source:', in response "
     "to the perturbation."
 )
-PREAMBLE_JURKAT_GLOBAL = (
-    "Using the details below, predict the gene expression changes in the single-cell sample, "
-    "as represented by the cell sentence in 'Source:', following treatment with the specified "
-    "perturbation. You are given the dataset-wide average prediction in 'Mean Global prediction:' "
-    "and you need to predict the residual from that mean to the true final expression."
+# Exact official Hugging Face `google/cellgemma-e4b` README preamble (Mean Global prediction)
+PREAMBLE_HF_README = (
+    "Examine how the single-cell sample, captured in 'Source:', responds "
+    "transcriptionally to the perturbation under the stated experimental "
+    "conditions. You are given the dataset-wide average prediction in 'Mean "
+    "Global prediction:' and you need to predict the residual from that mean "
+    "to the true final expression."
 )
+PREAMBLE_JURKAT_GLOBAL = PREAMBLE_HF_README
 
 # Verified Modal workspace all-resource rate (L40S $1.99 + 8 CPU * $0.0473 + 32 GiB * $0.008)
 L40S_ALL_RESOURCE_USD_PER_HOUR = 1.99 + 8.0 * 0.0473 + 32.0 * 0.008
 L40S_ALL_RESOURCE_USD_PER_SEC = L40S_ALL_RESOURCE_USD_PER_HOUR / 3600.0
+
+
+def merge_unprobed_rescue_profile(
+    ctrl_expr: np.ndarray,
+    genes: Sequence[str],
+    unprobed_profile: Mapping[str, float],
+) -> tuple[np.ndarray, list[str]]:
+    """Append ONLY unprobed genes (`g not in genes`) at their scale-aligned reference values.
+
+    Preserves 100% of measured genes and their exact native expression / relative ranks;
+    only adds genes physically absent from the 10x Flex probe set (e.g. RPL*/RPS*, EEF1A1, GAPDH).
+    """
+    ctrl_f = np.asarray(ctrl_expr, dtype=np.float32)
+    if ctrl_f.ndim != 1 or len(ctrl_f) != len(genes):
+        raise ValueError("ctrl_expr must be 1D and match len(genes).")
+    existing = {str(g).upper() for g in genes}
+    extra_genes = sorted(
+        g.upper()
+        for g, val in unprobed_profile.items()
+        if g.upper() not in existing and float(val) > 0.0
+    )
+    extra_vals = np.array([float(unprobed_profile[g]) for g in extra_genes], dtype=np.float32)
+    if not np.all(np.isfinite(extra_vals)):
+        raise ValueError("Non-finite value in unprobed_profile.")
+    merged_genes = [str(g).upper() for g in genes] + extra_genes
+    merged_expr = np.concatenate([ctrl_f, extra_vals])
+    return merged_expr, merged_genes
 
 
 def top_genes_sentence(

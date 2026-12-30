@@ -2,7 +2,7 @@
 
 Tests whether **CellGemma** (`google/cellgemma-e4b`, pinned SHA `6212145e0131d3744171739ea5232afc6aaa7c76`) generalizes zero-shot from immortalized cancer cell lines to **22 million primary human CD4⁺ T cells** across **resting (`Rest`)**, **8h TCR-stimulated (`Stim8hr`)**, and **48h TCR-stimulated (`Stim48hr`)** states in the landmark 2026 Marson / Pritchard / Satpathy *Cell* Perturb-seq atlas (`GSE314342`).
 
-> **Blinding Status (Phases 1–2 Active — 220 Held-Out Evaluation Genes SEALED)**: All held-out evaluation perturbation outcomes in `GWCD4i.DE_stats.h5ad` remain strictly sealed until Phase 3 predictions and baselines are cryptographically locked and Gate 1 independent review completes.
+> **Blinding Status (Gate 1 Ready — 220 Held-Out Evaluation Genes SEALED)**: Phases 1–2D calibration complete (`$1.57 / $2.50` cap; `panel_sha256 = dba38ac5a8525f7c...`; `0/41` overlap with historically exposed dev genes). All 220 held-out evaluation perturbation outcomes in `GWCD4i.DE_stats.h5ad` remain strictly sealed until Gate 1 independent review completes and Phase 3 predictions + baselines are cryptographically locked.
 
 ## Quick Local Reproduction (Zero Paid Compute)
 

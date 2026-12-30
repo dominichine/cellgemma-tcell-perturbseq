@@ -1,0 +1,138 @@
+{
+  "phase": "Study 1 Phase 1B (Technical keep_min_cells QC + Unprobed 3-Prime Rescue Reference)",
+  "blinding_status": "ZERO_EXPRESSION_TARGETING_ROWS_READ_ZERO_DE_OUTCOMES_ACCESSED",
+  "n_targeted_genes_total_in_pb_obs": 12419,
+  "n_genes_passing_tech_min_cells_all3_states": 11002,
+  "n_missing_flex_genes_in_kg": 1268,
+  "n_missing_flex_rpl_rps": 100,
+  "parse_cd4_scale_factor": 2.747185,
+  "tenx_3p_scale_factor": 1.860197,
+  "top15_parse_scaled": [
+    [
+      "PABPC1",
+      8.526486
+    ],
+    [
+      "TPT1",
+      7.221747
+    ],
+    [
+      "HLA-B",
+      6.815978
+    ],
+    [
+      "HLA-E",
+      6.564813
+    ],
+    [
+      "PTMA",
+      6.307488
+    ],
+    [
+      "RPS6",
+      6.136644
+    ],
+    [
+      "RPL34",
+      5.154673
+    ],
+    [
+      "RPS12",
+      5.093249
+    ],
+    [
+      "RPS6KA5",
+      5.001073
+    ],
+    [
+      "RPLP2",
+      4.908177
+    ],
+    [
+      "RPS27",
+      4.78201
+    ],
+    [
+      "RPL11",
+      4.745009
+    ],
+    [
+      "HLA-A",
+      4.604569
+    ],
+    [
+      "RPS8",
+      4.593309
+    ],
+    [
+      "RPL19",
+      4.58928
+    ]
+  ],
+  "top15_10x3p_scaled": [
+    [
+      "RPS2",
+      8.058102
+    ],
+    [
+      "EEF1A1",
+      8.030206
+    ],
+    [
+      "RPL13",
+      7.798717
+    ],
+    [
+      "RPL10",
+      7.597042
+    ],
+    [
+      "GAPDH",
+      7.58378
+    ],
+    [
+      "PTMA",
+      7.554562
+    ],
+    [
+      "RPS7",
+      7.451866
+    ],
+    [
+      "RPS3A",
+      7.357184
+    ],
+    [
+      "RPL19",
+      7.311436
+    ],
+    [
+      "RPS6",
+      7.242926
+    ],
+    [
+      "RPS3",
+      7.226705
+    ],
+    [
+      "RPS18",
+      7.127778
+    ],
+    [
+      "RPLP1",
+      7.076252
+    ],
+    [
+      "RPL15",
+      7.02784
+    ],
+    [
+      "RPL7A",
+      7.012587
+    ]
+  ],
+  "updated_catalog_sha256": "83687b57983e98968b328d349f5b781f9dfcc2b9bde6e85f0b0cb82dbf69e73b",
+  "rescue_ref_sha256": "7ede9ebdf52454a1e9660c04fdf4c056c4e843d22204ccbc96eec378deee988c",
+  "elapsed_seconds": 12.67,
+  "estimated_cpu_usd": 0.0011
+}
