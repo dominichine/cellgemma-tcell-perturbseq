@@ -69,7 +69,7 @@ def _sha256_file(path: Path) -> str:
     gpu="L40S",
     cpu=8.0,
     memory=32768,
-    timeout=18000,
+    timeout=15000,
     retries=0,
 )
 def run_phase3_eval_gpu(
@@ -84,6 +84,7 @@ def run_phase3_eval_gpu(
     temperature: float = 0.7,
     chunk_size: int = 128,
     hard_cap_usd: float = 11.5,
+    prior_billed_usd: float = 0.0,
     base_seed: int = 20261231,
 ) -> dict[str, Any]:
     """Execute blinded Phase 3 inference on the 220 held-out evaluation genes."""
@@ -100,13 +101,16 @@ def run_phase3_eval_gpu(
 
     from tcell_perturb.cellgemma_serving import (
         BudgetGuard,
+        PREAMBLE_JURKAT_GLOBAL,
         build_wrapped_knockdown_prompt,
         compute_prompt_sha256,
         compute_run_manifest_sha256,
         derive_task_seed,
+        format_knockdown_perturbation,
         make_task_uid,
         merge_unprobed_rescue_profile,
         parse_and_deduplicate_genes,
+        top_genes_sentence,
         validate_checkpoint_record,
     )
 
@@ -188,32 +192,71 @@ def run_phase3_eval_gpu(
     eot_id = tokenizer.convert_tokens_to_ids("<turn|>")
     stop_token_ids = [int(x) for x in (eos_id, eot_id) if x is not None and int(x) >= 0]
 
-    tasks: list[dict[str, Any]] = []
+    gw_gene_set = {g.upper() for g in gw_genes}
+    # Precompute each (arm, state, ntc_rank) control vector + top-1000 diagnostic sets ONCE (huge prep speedup!)
+    # Order tasks by (arm, target_gene, culture_condition, ntc_rank) to maximize vLLM KV prefix caching on Gene knockdown block.
+    arm_ntc_cache: dict[tuple[str, str, int], dict[str, Any]] = {}
     for arm_name in arms:
         prof = profile_lookup[arm_name]
         g_list = arm_gene_lists[arm_name]
         shift_vec = arm_shift_vecs[arm_name]
         for st in states:
-            for g in eval_sorted:
+            for ntc_rank, ntc_row in enumerate(chosen_ntcs_by_state[st]):
+                raw_ctrl = ntc_log1p[int(ntc_row["ntc_idx"])]
+                ctrl_vec = (
+                    raw_ctrl if prof is None else merge_unprobed_rescue_profile(raw_ctrl, gw_genes, prof)[0]
+                )
+                src_sentence = top_genes_sentence(ctrl_vec, g_list, top_k=1000)
+                mg_sentence = top_genes_sentence(
+                    np.maximum(0.0, ctrl_vec.astype(np.float64) + shift_vec.astype(np.float64)),
+                    g_list,
+                    top_k=1000,
+                )
+                src_top1000 = src_sentence.split()
+                mg_top1000 = mg_sentence.split()
+                arm_ntc_cache[(arm_name, st, ntc_rank)] = {
+                    "ctrl_vec": ctrl_vec,
+                    "src_sentence": src_sentence,
+                    "mg_sentence": mg_sentence,
+                    "src_top1000_set": frozenset(src_top1000),
+                    "n_unprobed_in_source_top1000": sum(1 for x in src_top1000 if x not in gw_gene_set),
+                    "n_unprobed_in_mg_top1000": sum(1 for x in mg_top1000 if x not in gw_gene_set),
+                }
+
+    pert_blocks = {g: format_knockdown_perturbation(g, kg_sentences) for g in eval_sorted}
+    wrapped_prompts: list[str] = []
+    task_meta: list[dict[str, Any]] = []
+    verified_exact_prompt = False
+    for arm_name in arms:
+        g_list = arm_gene_lists[arm_name]
+        shift_vec = arm_shift_vecs[arm_name]
+        for g in eval_sorted:
+            pert_block = pert_blocks[g]
+            for st in states:
                 for ntc_rank, ntc_row in enumerate(chosen_ntcs_by_state[st]):
-                    raw_ctrl = ntc_log1p[int(ntc_row["ntc_idx"])]
-                    ctrl_vec = (
-                        raw_ctrl if prof is None else merge_unprobed_rescue_profile(raw_ctrl, gw_genes, prof)[0]
+                    cached = arm_ntc_cache[(arm_name, st, ntc_rank)]
+                    wrapped = (
+                        f"<bos><|turn>user\n"
+                        f"{PREAMBLE_JURKAT_GLOBAL}\n\n"
+                        f"{pert_block}\n\n"
+                        f"Source: {cached['src_sentence']}\n\n"
+                        f"Mean Global prediction: {cached['mg_sentence']}\n"
+                        f"Target: <turn|>\n<|turn>model\n"
                     )
-                    wrapped = build_wrapped_knockdown_prompt(
-                        g,
-                        kg_sentences,
-                        g_list,
-                        ctrl_vec,
-                        regime="jurkat_global",
-                        mean_shift=shift_vec,
-                        top_k=1000,
-                    )
-                    token_ids = tokenizer(wrapped, add_special_tokens=False)["input_ids"]
-                    if bos_id is not None:
-                        assert token_ids[0] == bos_id and token_ids[1] != bos_id
-                    if len(token_ids) + max_tokens > 16384:
-                        raise ValueError("Context overflow.")
+                    if not verified_exact_prompt:
+                        ref_wrapped = build_wrapped_knockdown_prompt(
+                            g,
+                            kg_sentences,
+                            g_list,
+                            cached["ctrl_vec"],
+                            regime="jurkat_global",
+                            mean_shift=shift_vec,
+                            top_k=1000,
+                        )
+                        if wrapped != ref_wrapped:
+                            raise RuntimeError("Cached prompt formatting diverged from build_wrapped_knockdown_prompt!")
+                        verified_exact_prompt = True
+                    wrapped_prompts.append(wrapped)
                     seed_val = derive_task_seed(
                         base_seed=base_seed,
                         arm=arm_name,
@@ -225,10 +268,7 @@ def run_phase3_eval_gpu(
                         repeat_idx=0,
                         prompt_regime="jurkat_global",
                     )
-                    prompt_sha = compute_prompt_sha256(
-                        token_ids, g, st, ntc_row["donor_id"], ntc_row["guide_id"], seed_val, f"{arm_name}:jurkat_global"
-                    )
-                    tasks.append(
+                    task_meta.append(
                         {
                             "arm": arm_name,
                             "target_gene": g,
@@ -239,11 +279,32 @@ def run_phase3_eval_gpu(
                             "repeat_idx": 0,
                             "prompt_regime": "jurkat_global",
                             "seed": seed_val,
-                            "prompt_len": len(token_ids),
-                            "prompt_sha256": prompt_sha,
-                            "prompt_token_ids": token_ids,
+                            "target_in_source_top1000": g in cached["src_top1000_set"],
+                            "n_unprobed_in_source_top1000": cached["n_unprobed_in_source_top1000"],
+                            "n_unprobed_in_mg_top1000": cached["n_unprobed_in_mg_top1000"],
                         }
                     )
+
+    all_token_ids = tokenizer(wrapped_prompts, add_special_tokens=False)["input_ids"]
+    tasks: list[dict[str, Any]] = []
+    for meta, token_ids in zip(task_meta, all_token_ids):
+        if bos_id is not None:
+            assert token_ids[0] == bos_id and token_ids[1] != bos_id
+        if len(token_ids) + max_tokens > 16384:
+            raise ValueError("Context overflow.")
+        prompt_sha = compute_prompt_sha256(
+            token_ids,
+            meta["target_gene"],
+            meta["culture_condition"],
+            meta["donor_id"],
+            meta["ntc_guide_id"],
+            meta["seed"],
+            f"{meta['arm']}:jurkat_global",
+        )
+        meta["prompt_len"] = len(token_ids)
+        meta["prompt_sha256"] = prompt_sha
+        meta["prompt_token_ids"] = token_ids
+        tasks.append(meta)
 
     if len({t["seed"] for t in tasks}) != len(tasks):
         raise RuntimeError("Seed collision detected across Phase 3 tasks!")
@@ -308,7 +369,10 @@ def run_phase3_eval_gpu(
     for c in prior_chunks:
         if c.get("run_manifest_sha256") != run_manifest_sha:
             raise RuntimeError("Foreign manifest in Phase 3 timing ledger!")
-    prior_spent_usd = sum(float(c["est_all_resource_usd"]) for c in prior_chunks)
+    prior_spent_usd = max(
+        sum(float(c["est_all_resource_usd"]) for c in prior_chunks),
+        float(prior_billed_usd),
+    )
     pending = [t for t in tasks if make_task_uid(t) not in completed_by_uid]
 
     guard = BudgetGuard(
@@ -318,8 +382,20 @@ def run_phase3_eval_gpu(
         startup_reserve_sec=90.0,
         worst_case_sec_per_prompt=2.2,
     )
+    # Wall-clock deadline strictly bounded by remaining allowance minus 180s shutdown/commit margin
+    shutdown_margin_sec = 180.0
+    max_wall_sec = min(
+        14820.0,
+        max(0.0, (hard_cap_usd - prior_spent_usd) / L40S_ALL_RES_USD_PER_SEC - shutdown_margin_sec),
+    )
     if pending:
-        guard.check_before_model_load(min(chunk_size, len(pending)))
+        prep_sec = time.time() - t_start
+        guard.check_before_model_load(min(chunk_size, len(pending)), elapsed_prep_sec=prep_sec)
+        if prep_sec + 90.0 + min(chunk_size, len(pending)) * 2.2 > max_wall_sec:
+            raise RuntimeError(
+                f"Wall-clock budget stop before load: prep={prep_sec:.1f}s leaves insufficient headroom "
+                f"within max_wall_sec={max_wall_sec:.1f}s (prior_spent_usd=${prior_spent_usd:.4f}, cap=${hard_cap_usd:.2f})."
+            )
 
     t_load0 = time.time()
     llm = None
@@ -337,7 +413,13 @@ def run_phase3_eval_gpu(
 
     for c_start in range(0, len(pending), chunk_size):
         chunk = pending[c_start : c_start + chunk_size]
-        guard.check_before_chunk(time.time() - t_start, len(chunk))
+        elapsed_now = time.time() - t_start
+        guard.check_before_chunk(elapsed_now, len(chunk))
+        if elapsed_now + len(chunk) * 2.2 > max_wall_sec:
+            raise RuntimeError(
+                f"Wall-clock budget stop before chunk: elapsed={elapsed_now:.1f}s + "
+                f"reserve={len(chunk) * 2.2:.1f}s > max_wall_sec={max_wall_sec:.1f}s."
+            )
         prompts = [TokensPrompt(prompt_token_ids=t["prompt_token_ids"]) for t in chunk]
         params = [
             SamplingParams(
@@ -376,6 +458,9 @@ def run_phase3_eval_gpu(
                 "seed": t["seed"],
                 "prompt_sha256": t["prompt_sha256"],
                 "prompt_tokens": t["prompt_len"],
+                "target_in_source_top1000": bool(t["target_in_source_top1000"]),
+                "n_unprobed_in_source_top1000": int(t["n_unprobed_in_source_top1000"]),
+                "n_unprobed_in_mg_top1000": int(t["n_unprobed_in_mg_top1000"]),
                 "output_tokens": n_out,
                 "finish_reason": str(comp.finish_reason),
                 "dup_same_sign": p.duplicate_same_sign_count,
@@ -467,6 +552,9 @@ def run_phase3_eval_gpu(
     lock_summary = {k: v for k, v in full_payload.items() if k != "generation_records"}
     lock_summary["predictions_file_on_volume"] = str(vol_full)
     lock_summary["predictions_sha256"] = pred_sha
+    vol_lock = Path(f"/vol/audits/phase3_eval_lock_summary_{run_manifest_sha[:16]}.json")
+    vol_lock.write_text(json.dumps(lock_summary, indent=2) + "\n", encoding="utf-8")
+    study_vol.commit()
     return lock_summary
 
 
@@ -475,9 +563,29 @@ def main(
     confirm_phase3: bool = False,
     n_ntc_per_state: int = 8,
     hard_cap_usd: float = 11.5,
+    prior_billed_usd: float = 0.0,
 ) -> None:
     """Dry-run by default; requires `--confirm-phase3` only AFTER Gate 1 approval & Dom go-ahead."""
     panel = json.loads(Path("results/study1_prereveal_panel_lock.json").read_text(encoding="utf-8"))
+    core = {
+        k: panel[k]
+        for k in (
+            "seed",
+            "states_used_for_ntc_expression",
+            "excluded_from_eval_genes",
+            "eval_exclusion_replacements",
+            "n_total",
+            "n_dev",
+            "n_eval",
+            "records",
+        )
+    }
+    recomputed_sha = hashlib.sha256(
+        json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if recomputed_sha != panel["panel_sha256"]:
+        raise RuntimeError(f"Panel SHA mismatch: {recomputed_sha} != {panel['panel_sha256']}")
+
     eval_genes = sorted(r["gene"] for r in panel["records"] if r["split"] == "eval")
     dev_genes = sorted(r["gene"] for r in panel["records"] if r["split"] == "dev")
     hist_genes = list(panel.get("excluded_from_eval_genes", []))
@@ -485,9 +593,9 @@ def main(
 
     n_prompts = len(eval_genes) * 3 * n_ntc_per_state * 2
     print(
-        f"[phase3_eval] panel_sha256={panel['panel_sha256'][:16]}... | "
+        f"[phase3_eval] panel_sha256={panel['panel_sha256'][:16]}... (verified) | "
         f"eval_genes={len(eval_genes)} | M={n_ntc_per_state} | arms=2 | states=3 | "
-        f"total_prompts={n_prompts} | hard_cap_usd=${hard_cap_usd:.2f}"
+        f"total_prompts={n_prompts} | hard_cap_usd=${hard_cap_usd:.2f} | max_timeout_usd=$10.94"
     )
     if not confirm_phase3:
         print("[phase3_eval] DRY RUN ONLY — pass --confirm-phase3 (or modal deploy + spawn) after Gate 1 approval.")
@@ -500,6 +608,7 @@ def main(
         excluded_historical_genes=hist_genes,
         n_ntc_per_state=n_ntc_per_state,
         hard_cap_usd=hard_cap_usd,
+        prior_billed_usd=prior_billed_usd,
     )
     out_audit = Path("results/phase3_eval_predictions_lock.json")
     out_audit.write_text(json.dumps(lock_summary, indent=2) + "\n", encoding="utf-8")

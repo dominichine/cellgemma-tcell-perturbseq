@@ -61,12 +61,13 @@ Every downstream recovery metric operates on the intersection of `GWCD4i.DE_stat
 
 1. **Endpoint 1 — Downstream Transcriptional Recovery (`Rest`, `Stim8hr`, `Stim48hr`)**:
    - Aggregate deduplicated Stage-1 signed residual lists across `M` independent donor NTC draws (`T = 0.7`, SHA-256 unique seeds) via rank-weighted consensus score $s_g = \frac{1}{M}\sum_{m=1}^{M} \text{sign}_{m,g} / \log_2(r_{m,g} + 2)$ (plus replicate consistency $Z$-score, §M.4.1).
-   - Score per-perturbation **Signed Top-50 / Top-100 DESeq2 `zscore` Contrast** ($\bar{z}_{\text{pred+}} - \bar{z}_{\text{pred-}}$), **Top-100 Sign Accuracy**, **Weighted Signed Rank Correlation**, and **Directional GSEA / NES** against observed DESeq2 `zscore`, stratified by `S1`, `S2a`, `S2b`, `S3`, `S4`.
+   - Score per-perturbation **Pooled Top-50 / Top-100 Mean Signed DESeq2 `zscore`** (`top100_mean_signed_z`), **Top-50 / Top-100 Signed Up-minus-Down Contrast** ($\bar{z}_{\text{pred+}} - \bar{z}_{\text{pred-}}$ — reporting **both** the complete-both-sides value `top100_up_minus_down_z_both_sides` + coverage fraction AND the 0-imputed value, per `D005`), **Top-100 Sign Accuracy**, **Weighted Signed Enrichment**, and **Full-Universe Spearman $\rho$** against observed DESeq2 `zscore`, stratified by `S1`, `S2a`, `S2b`, `S3`, `S4`.
+   - Report per-prompt native-gene displacement (`n_unprobed_in_source_top1000`, `n_unprobed_in_mg_top1000`) and target presence (`target_in_source_top1000`) directly from locked Phase 3 records, interpreting `flex_rescue_10x3p` vs. `raw_flex` as the effect of the complete 10x-3' unprobed-reference intervention (`326` positive added genes).
 2. **Endpoint 2 — Context Switching (`Rest` vs. `Stim8hr` vs. `Stim48hr`)**:
    - **Cross-state diagonal specificity**: Paired Wilcoxon test comparing matched-state concordance (`Pred[s]` vs `Obs[s]`) against state-swapped concordance (`Pred[s']` vs `Obs[s]`).
    - **Stimulation-gain ranking**: Spearman $\rho$ & AUROC predicting observed activation gain $\log(1 + N_{\text{DE,Stim}}) - \log(1 + N_{\text{DE,Rest}})$ from CellGemma's predicted response shift between `Stim` and `Rest`.
 3. **Endpoint 3 — Activity Calibration & Non-Expression Hallucination Audit (S3 + S4)**:
-   - AUROC separating truly active trans-regulators (`n_downstream >= 20`, 10% FDR) from inert (`n_downstream <= 2`) and unexpressed negative controls (`S4`), plus S4 vs. S2 STRING-neighbor emission rate comparison.
+   - Use **measured, non-target** predicted gene counts (`n_pred_in_universe` / `mean_measured_non_target_degs`) to compute AUROC separating truly active trans-regulators (`n_downstream >= 20`, 10% FDR) from inert (`n_downstream <= 2`) and unexpressed negative controls (`S4`), retaining raw output length (`mean_total_degs`) as a separate output-collapse diagnostic (`D005`), plus S4 vs. S2 STRING-neighbor emission rate comparison.
 4. **Four Locked Baselines**:
    - **B1 (`string_kg_lookup`)**: Direct 1-hop/2-hop STRING partners from `kg_sentences.json` (unsigned + NTC-coexpression-signed).
    - **B2 (`jurkat_lookup`, on S1)**: Published Nadig/Replogle Jurkat CRISPRi DE vectors (`GSE264667`).

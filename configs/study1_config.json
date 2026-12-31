@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "study_id": "cellgemma-gse314342-cd4-tcell-study1",
-  "status": "gate1_ready_eval220_sealed",
+  "status": "phase3_eval_authorized",
   "dataset": {
     "citation": "Zhu, Dann, Yan, Satpathy, Pritchard & Marson et al., Cell (2026)",
     "geo_accession": "GSE314342",
@@ -99,6 +99,7 @@
     "phase1_2_authorized_cap_usd": 2.5,
     "phase1_2_actual_spent_usd": 1.5682,
     "phase3_hard_cap_usd": 11.5,
+    "phase3_timeout_sec": 15000,
     "total_study1_authorized_cap_usd": 15.0,
     "remaining_study1_cap_usd": 13.4318
   }

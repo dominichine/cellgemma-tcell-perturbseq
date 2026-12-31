@@ -358,13 +358,22 @@ class BudgetGuard:
         self.startup_reserve_usd = float(startup_reserve_sec) * self.usd_per_sec
         self.worst_case_usd_per_prompt = float(worst_case_sec_per_prompt) * self.usd_per_sec
 
-    def check_before_model_load(self, first_chunk_prompts: int) -> float:
-        """Fail BEFORE loading vLLM if prior spend + startup + first chunk would exceed cap."""
-        needed = self.prior_spent_usd + self.startup_reserve_usd + first_chunk_prompts * self.worst_case_usd_per_prompt
+    def check_before_model_load(
+        self, first_chunk_prompts: int, *, elapsed_prep_sec: float = 0.0
+    ) -> float:
+        """Fail BEFORE loading vLLM if prior spend + prep + startup + first chunk would exceed cap."""
+        prep_usd = max(0.0, float(elapsed_prep_sec)) * self.usd_per_sec
+        needed = (
+            self.prior_spent_usd
+            + prep_usd
+            + self.startup_reserve_usd
+            + first_chunk_prompts * self.worst_case_usd_per_prompt
+        )
         if needed > self.hard_cap_usd:
             raise RuntimeError(
                 f"BudgetGuard pre-load stop: prior ${self.prior_spent_usd:.4f} + "
-                f"startup ${self.startup_reserve_usd:.4f} + first chunk ({first_chunk_prompts} prompts, "
+                f"prep ${prep_usd:.4f} + startup ${self.startup_reserve_usd:.4f} + "
+                f"first chunk ({first_chunk_prompts} prompts, "
                 f"worst-case ${first_chunk_prompts * self.worst_case_usd_per_prompt:.4f}) = "
                 f"${needed:.4f} > hard cap ${self.hard_cap_usd:.2f}."
             )

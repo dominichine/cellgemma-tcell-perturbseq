@@ -25,6 +25,7 @@ def aggregate_stage1_consensus(
     parsed_runs: Sequence[ParsedResidualOutput],
     target_gene: str,
     string_neighbors: set[str] | frozenset[str] = frozenset(),
+    measured_genes: set[str] | frozenset[str] | None = None,
 ) -> dict[str, Any]:
     """Aggregate `M` Stage-1 replicate outputs into a continuous rank-weighted consensus score.
 
@@ -42,12 +43,14 @@ def aggregate_stage1_consensus(
         raise ValueError("parsed_runs must be non-empty.")
     target_up = target_gene.strip().upper()
     nbrs = {g.upper() for g in string_neighbors} - {target_up}
+    meas_up = {g.upper() for g in measured_genes} if measured_genes is not None else None
 
     per_gene_vals: dict[str, list[float]] = {}
     on_down = 0
     on_up = 0
     n_ups: list[int] = []
     n_downs: list[int] = []
+    n_meas_non_cis: list[int] = []
     nbr_fracs: list[float] = []
 
     for run_idx, parsed in enumerate(parsed_runs):
@@ -72,6 +75,11 @@ def aggregate_stage1_consensus(
             emitted_non_cis.add(gu)
             arr = per_gene_vals.setdefault(gu, [0.0] * m)
             arr[run_idx] = -1.0 / math.log2(rank + 2.0)
+
+        if meas_up is not None:
+            n_meas_non_cis.append(len(emitted_non_cis & meas_up))
+        else:
+            n_meas_non_cis.append(len(emitted_non_cis))
 
         if nbrs:
             nbr_fracs.append(len(emitted_non_cis & nbrs) / len(nbrs))
@@ -98,6 +106,7 @@ def aggregate_stage1_consensus(
         "mean_n_up": float(np.mean(n_ups)),
         "mean_n_down": float(np.mean(n_downs)),
         "mean_total_degs": float(np.mean([u + d for u, d in zip(n_ups, n_downs)])),
+        "mean_measured_non_target_degs": float(np.mean(n_meas_non_cis)),
         "n_unique_consensus_genes": len(consensus),
         "string_neighbor_recall": float(np.mean(nbr_fracs)) if nbr_fracs else None,
     }
@@ -165,6 +174,8 @@ def score_downstream_recovery(
         "cis_excluded": True,
         "n_measured_universe": len(obs_clean),
         "n_pred_in_universe": len(pred_clean),
+        "n_pred_up_in_universe": len(ranked_up),
+        "n_pred_down_in_universe": len(ranked_down),
         "weighted_signed_enrichment": _weighted_signed_enrichment(pred_clean, obs_clean, target_up),
     }
 
@@ -198,7 +209,9 @@ def score_downstream_recovery(
 
         z_up = float(np.mean([obs_clean[g] for g, _ in top_up_k])) if top_up_k else 0.0
         z_dn = float(np.mean([obs_clean[g] for g, _ in top_down_k])) if top_down_k else 0.0
+        both_sides = bool(top_up_k and top_down_k)
         z_contrast = (z_up - z_dn) if (top_up_k or top_down_k) else None
+        z_contrast_both_sides = (z_up - z_dn) if both_sides else None
 
         prec_sig = None
         if obs_sig_genes is not None and top_k_items:
@@ -208,6 +221,8 @@ def score_downstream_recovery(
         out[f"top{k}_sign_accuracy"] = sign_acc
         out[f"top{k}_mean_signed_z"] = mean_signed_z
         out[f"top{k}_up_minus_down_z"] = z_contrast
+        out[f"top{k}_up_minus_down_z_both_sides"] = z_contrast_both_sides
+        out[f"top{k}_has_both_sides"] = both_sides
         out[f"top{k}_sig_precision"] = prec_sig
 
     return out

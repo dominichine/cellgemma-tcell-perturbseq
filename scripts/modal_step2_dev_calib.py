@@ -78,16 +78,41 @@ def _decode_str_array(arr: Any) -> list[str]:
     return [x.decode("utf-8") if isinstance(x, (bytes, bytearray)) else str(x) for x in arr]
 
 
-def _read_h5_obs_col(obs_grp: Any, col: str) -> list[Any]:
+def _read_h5_obs_col(obs_grp: Any, col: str, row_indices: list[int] | None = None) -> list[Any]:
+    """Read an HDF5 `obs` column, slicing strictly contiguous allowed runs when `row_indices` is set."""
     import h5py
     import numpy as np
+
+    def _slice_1d_strict(ds: Any, idxs: list[int]) -> np.ndarray:
+        if not idxs:
+            return np.asarray([], dtype=np.int64)
+        rows = np.asarray(idxs, dtype=np.int64)
+        if len(rows) != len(np.unique(rows)):
+            raise ValueError("row_indices must be unique.")
+        order = np.argsort(rows)
+        sorted_r = rows[order]
+        chunks = []
+        pos = 0
+        while pos < len(sorted_r):
+            r0 = int(sorted_r[pos])
+            end = pos + 1
+            while end < len(sorted_r) and int(sorted_r[end]) == int(sorted_r[end - 1]) + 1:
+                end += 1
+            r_last = int(sorted_r[end - 1])
+            chunks.append(np.asarray(ds[r0 : r_last + 1]))
+            pos = end
+        arr_sorted = np.concatenate(chunks)
+        inv = np.empty_like(order)
+        inv[order] = np.arange(len(rows))
+        return arr_sorted[inv]
 
     obj = obs_grp[col]
     if isinstance(obj, h5py.Group) and "categories" in obj and "codes" in obj:
         cats = _decode_str_array(obj["categories"][:])
-        codes = np.asarray(obj["codes"][:], dtype=np.int64)
+        codes_raw = obj["codes"][:] if row_indices is None else _slice_1d_strict(obj["codes"], row_indices)
+        codes = np.asarray(codes_raw, dtype=np.int64)
         return [cats[c] if c >= 0 else "" for c in codes]
-    arr = obj[:]
+    arr = obj[:] if row_indices is None else _slice_1d_strict(obj, row_indices)
     if "__categories" in obs_grp and col in obs_grp["__categories"]:
         cats = _decode_str_array(obs_grp["__categories"][col][:])
         codes = np.asarray(arr, dtype=np.int64)
@@ -190,28 +215,28 @@ def extract_dev20_and_jurkat_baseline(
         tmp.rename(de_path)
         study_vol.commit()
 
-    # 1. Read ONLY the 20 dev genes from GWCD4i.DE_stats.h5ad (ZERO eval genes read!)
+    # 1. Read ONLY the 20 dev genes from GWCD4i.DE_stats.h5ad (ZERO eval rows read from ANY outcome column or layer!)
     with h5py.File(de_path, "r") as df:
         obs_g = df["obs"]
         var_g = df["var"]
         target_names = [s.strip().upper() for s in _read_h5_obs_col(obs_g, "target_contrast_gene_name")]
         conds = [str(s) for s in _read_h5_obs_col(obs_g, "culture_condition")]
-        n_cells_col = [int(x) for x in _read_h5_obs_col(obs_g, "n_cells_target")]
-        n_down_col = [int(x) for x in _read_h5_obs_col(obs_g, "n_downstream")]
-        ontarget_sig_col = [bool(x) for x in _read_h5_obs_col(obs_g, "ontarget_significant")]
-        nbr_kd_col = [bool(x) for x in _read_h5_obs_col(obs_g, "neighboring_gene_KD")]
-        dist_ot_col = [bool(x) for x in _read_h5_obs_col(obs_g, "distal_offtarget_flag")]
-
         de_var_genes = [s.strip().upper() for s in _read_h5_obs_col(var_g, "gene_name")]
         layer_keys = sorted(df["layers"].keys())
 
         dev_row_idxs = [
             i for i, g in enumerate(target_names) if g in dev_set and g not in eval_set
         ]
-        # Double-check zero eval genes in selected rows
-        for idx in dev_row_idxs:
-            if target_names[idx] in eval_set:
-                raise RuntimeError(f"BLINDING VIOLATION: eval gene {target_names[idx]} selected!")
+        eval_genes_read_count = sum(1 for idx in dev_row_idxs if target_names[idx] in eval_set)
+        if eval_genes_read_count != 0:
+            raise RuntimeError(f"BLINDING VIOLATION: {eval_genes_read_count} eval rows selected!")
+
+        # Slice every outcome & sensitivity `obs` column strictly at dev_row_idxs ONLY
+        n_cells_col = [int(x) for x in _read_h5_obs_col(obs_g, "n_cells_target", dev_row_idxs)]
+        n_down_col = [int(x) for x in _read_h5_obs_col(obs_g, "n_downstream", dev_row_idxs)]
+        ontarget_sig_col = [bool(x) for x in _read_h5_obs_col(obs_g, "ontarget_significant", dev_row_idxs)]
+        nbr_kd_col = [bool(x) for x in _read_h5_obs_col(obs_g, "neighboring_gene_KD", dev_row_idxs)]
+        dist_ot_col = [bool(x) for x in _read_h5_obs_col(obs_g, "distal_offtarget_flag", dev_row_idxs)]
 
         z_mat = _slice_2d_layer_strict_contiguous(df["layers"]["zscore"], dev_row_idxs)
         lfc_mat = _slice_2d_layer_strict_contiguous(df["layers"]["log_fc"], dev_row_idxs)
@@ -239,11 +264,11 @@ def extract_dev20_and_jurkat_baseline(
         dev_outcomes_by_key[key] = {
             "target_gene": g,
             "culture_condition": st,
-            "n_cells_target": n_cells_col[orig_r],
-            "n_downstream_fdr10": n_down_col[orig_r],
-            "ontarget_significant": ontarget_sig_col[orig_r],
-            "neighboring_gene_KD": nbr_kd_col[orig_r],
-            "distal_offtarget_flag": dist_ot_col[orig_r],
+            "n_cells_target": n_cells_col[local_i],
+            "n_downstream_fdr10": n_down_col[local_i],
+            "ontarget_significant": ontarget_sig_col[local_i],
+            "neighboring_gene_KD": nbr_kd_col[local_i],
+            "distal_offtarget_flag": dist_ot_col[local_i],
             "sig_genes_fdr10": sig_genes,
             "zscore_vec": [round(float(x), 4) for x in z_row.tolist()],
             "log_fc_vec": [round(float(x), 4) for x in lfc_row.tolist()],
@@ -325,7 +350,7 @@ def extract_dev20_and_jurkat_baseline(
         "phase": "Study 1 Phase 2A (Strictly Dev-20 Outcomes + External Pre-2025 Jurkat B2 Lookup)",
         "blinding_status": "ONLY_20_DEV_GENES_READ_ALL_220_EVAL_GENES_SEALED",
         "panel_sha256": panel_sha256,
-        "eval_genes_read_count": 0,
+        "eval_genes_read_count": eval_genes_read_count,
         "dev_genes_requested": sorted(dev_set),
         "dev_rows_extracted": len(dev_row_idxs),
         "de_stats_layers_present": layer_keys,
@@ -342,7 +367,7 @@ def extract_dev20_and_jurkat_baseline(
     elapsed = time.time() - t0
     return {
         "blinding_status": dev20_payload["blinding_status"],
-        "eval_genes_read_count": 0,
+        "eval_genes_read_count": eval_genes_read_count,
         "dev_rows_extracted": len(dev_row_idxs),
         "n_de_measured_genes": len(de_genes_clean),
         "n_s1_jurkat_lookup_genes": len(jurkat_lookup_by_gene),

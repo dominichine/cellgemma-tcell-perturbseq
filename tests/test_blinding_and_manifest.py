@@ -310,7 +310,8 @@ def test_committed_phase1_and_phase2_artifacts_preserve_eval_blinding_and_budget
     # Phase 3 runner static blinding guard: no code line references DE_stats.h5ad
     import ast
 
-    p3_tree = ast.parse((root / "scripts/modal_step3_eval_infer.py").read_text(encoding="utf-8"))
+    p3_text = (root / "scripts/modal_step3_eval_infer.py").read_text(encoding="utf-8")
+    p3_tree = ast.parse(p3_text)
     doc_nodes = set()
     for node in ast.walk(p3_tree):
         if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
@@ -320,8 +321,52 @@ def test_committed_phase1_and_phase2_artifacts_preserve_eval_blinding_and_budget
     for node in ast.walk(p3_tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in doc_nodes:
             assert "DE_stats" not in node.value
+    # Phase 3 timeout strictly bounded below $11.50 stall ceiling (15000s * $2.6244/3600 = $10.935)
+    assert "timeout=15000" in p3_text
 
     # Actual Modal spend strictly within authorized Phase 1-2 cap ($2.50) and total Study 1 cap ($15.00)
     assert bill["actual_total_usd"] <= 2.50
     assert bill["actual_total_usd"] <= 15.00
+
+
+def test_phase2_obs_col_slicer_never_touches_excluded_rows():
+    import importlib.util
+    from pathlib import Path
+    import sys
+    from types import SimpleNamespace
+
+    # Load `_read_h5_obs_col` without importing Modal
+    p2_path = Path(__file__).resolve().parents[1] / "scripts/modal_step2_dev_calib.py"
+    import ast
+
+    tree = ast.parse(p2_path.read_text(encoding="utf-8"))
+    fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    ns: dict = {"Any": object}
+    exec(compile(ast.Module(body=[fns["_decode_str_array"], fns["_read_h5_obs_col"]], type_ignores=[]), str(p2_path), "exec"), ns)
+    read_col = ns["_read_h5_obs_col"]
+
+    touched: list[int] = []
+
+    class Spy1D:
+        def __init__(self, vals):
+            self.arr = np.asarray(vals)
+
+        def __getitem__(self, slc):
+            touched.extend(np.arange(len(self.arr))[slc].reshape(-1).tolist())
+            return self.arr[slc]
+
+    obs = {"n_downstream": Spy1D([10, 999, 20, 888, 30])}
+    fake_h5 = SimpleNamespace(Group=dict)
+    orig = sys.modules.get("h5py")
+    sys.modules["h5py"] = fake_h5
+    try:
+        vals = read_col(obs, "n_downstream", [4, 0, 2])
+    finally:
+        if orig is None:
+            sys.modules.pop("h5py", None)
+        else:
+            sys.modules["h5py"] = orig
+    assert vals == [30, 10, 20]
+    assert set(touched) == {0, 2, 4}
+    assert 1 not in touched and 3 not in touched
 
