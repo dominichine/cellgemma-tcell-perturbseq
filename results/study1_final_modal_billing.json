@@ -1,0 +1,111 @@
+{
+  "environment": "research",
+  "phase1_2_authorized_cap_usd": 2.5,
+  "total_study1_authorized_cap_usd": 15.0,
+  "n_billing_rows": 45,
+  "n_apps": 10,
+  "actual_total_usd": 7.87249503,
+  "actual_remaining_study1_cap_usd": 7.12750497,
+  "by_resource_usd": {
+    "CPU": 1.35413792,
+    "L40S": 5.6028807,
+    "Memory": 0.90782153,
+    "Network Egress": 0.00765488
+  },
+  "by_app_usd": {
+    "ap-0757R38y6Kd6bqmecz5Ysj": {
+      "description": "cellgemma-study1-phase2-dev-calib",
+      "total_usd": 0.00324045,
+      "by_resource_usd": {
+        "CPU": 0.00193283,
+        "Memory": 0.00130762
+      }
+    },
+    "ap-5S3gHf1S7W6fjVMgGWfnhd": {
+      "description": "cellgemma-study1-phase4-unblind-extract",
+      "total_usd": 0.00387692,
+      "by_resource_usd": {
+        "CPU": 0.00231246,
+        "Memory": 0.00156446
+      }
+    },
+    "ap-DagO2cWLSHbG1gfz9HYFYN": {
+      "description": "cellgemma-study1-phase2-dev-calib",
+      "total_usd": 0.70088239,
+      "by_resource_usd": {
+        "CPU": 0.15732633,
+        "L40S": 0.4388319,
+        "Memory": 0.1026454,
+        "Network Egress": 0.00207876
+      }
+    },
+    "ap-OEbDGT4obsaNpZ7hBPjDHk": {
+      "description": "cellgemma-study1-phase3-eval-infer",
+      "total_usd": 6.3003984,
+      "by_resource_usd": {
+        "CPU": 0.90874918,
+        "L40S": 4.77710513,
+        "Memory": 0.61454217,
+        "Network Egress": 1.92e-06
+      }
+    },
+    "ap-Sg2QPeAoMCu4tkHdmQqaTw": {
+      "description": "cellgemma-study1-phase2d-rescue-calib",
+      "total_usd": 0.34846208,
+      "by_resource_usd": {
+        "CPU": 0.0502431,
+        "L40S": 0.2642277,
+        "Memory": 0.0339911,
+        "Network Egress": 1.8e-07
+      }
+    },
+    "ap-UgMp89ZlnHL6G3KjBgGo4s": {
+      "description": "cellgemma-study1-phase1-ntc-audit",
+      "total_usd": 0.34512205,
+      "by_resource_usd": {
+        "CPU": 0.20305345,
+        "Memory": 0.13709547,
+        "Network Egress": 0.00497313
+      }
+    },
+    "ap-kcS5m2zTgA1oYbdBgEyfm4": {
+      "description": "cellgemma-study1-phase2c-causal-diag",
+      "total_usd": 0.13559441,
+      "by_resource_usd": {
+        "CPU": 0.01955068,
+        "L40S": 0.10281672,
+        "Memory": 0.01322667,
+        "Network Egress": 3.4e-07
+      }
+    },
+    "ap-qk44FU35uVUjTOYDC8y0G5": {
+      "description": "cellgemma-study1-phase2c-causal-diag",
+      "total_usd": 0.01166384,
+      "by_resource_usd": {
+        "CPU": 0.00168173,
+        "L40S": 0.00884421,
+        "Memory": 0.00113775,
+        "Network Egress": 1.5e-07
+      }
+    },
+    "ap-tPgjP5JI00d3P11t1o02lD": {
+      "description": "cellgemma-study1-phase2c-causal-diag",
+      "total_usd": 0.02168437,
+      "by_resource_usd": {
+        "CPU": 0.00824246,
+        "L40S": 0.01105504,
+        "Memory": 0.00178785,
+        "Network Egress": 0.00059902
+      }
+    },
+    "ap-tm7gtbfmLuuMKuCmY9Ebjf": {
+      "description": "cellgemma-study1-phase1b-qc-and-ref",
+      "total_usd": 0.00157012,
+      "by_resource_usd": {
+        "CPU": 0.0010457,
+        "Memory": 0.00052304,
+        "Network Egress": 1.38e-06
+      }
+    }
+  }
+}

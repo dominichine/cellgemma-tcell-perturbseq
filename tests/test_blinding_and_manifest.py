@@ -370,3 +370,39 @@ def test_phase2_obs_col_slicer_never_touches_excluded_rows():
     assert set(touched) == {0, 2, 4}
     assert 1 not in touched and 3 not in touched
 
+
+def test_committed_phase3_and_phase4_provenance_and_budget_integrity():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    panel = json.loads((root / "results/study1_prereveal_panel_lock.json").read_text(encoding="utf-8"))
+    base_lock = json.loads((root / "results/phase3_baselines_lock.json").read_text(encoding="utf-8"))
+    pred_lock = json.loads((root / "results/phase3_eval_predictions_lock.json").read_text(encoding="utf-8"))
+    unblind = json.loads((root / "results/phase4_unblinding_audit.json").read_text(encoding="utf-8"))
+    final_sum = json.loads((root / "results/phase4_final_eval_summary.json").read_text(encoding="utf-8"))
+    final_bill = json.loads((root / "results/study1_final_modal_billing.json").read_text(encoding="utf-8"))
+
+    # End-to-end cryptographic SHA chain across panel -> baselines -> predictions -> unblinding -> final summary
+    assert base_lock["panel_sha256"] == panel["panel_sha256"]
+    assert pred_lock["input_hashes"]["panel_sha256"] == panel["panel_sha256"]
+    assert pred_lock["throughput_and_cost"]["n_generations"] == 10560
+    assert pred_lock["dev_genes_touched"] == []
+    assert unblind["unblinding_gate_verified"] is True
+    assert unblind["verified_predictions_sha256"] == pred_lock["predictions_sha256"]
+    assert unblind["verified_baselines_sha256"] == base_lock["locked_baselines_sha256"]
+    assert unblind["nonfinite_z_entries_replaced_total"] == 0
+    assert final_sum["provenance"]["panel_sha256"] == panel["panel_sha256"]
+    assert final_sum["provenance"]["predictions_sha256"] == pred_lock["predictions_sha256"]
+    assert final_sum["provenance"]["baselines_sha256"] == base_lock["locked_baselines_sha256"]
+    assert final_sum["provenance"]["eval220_outcomes_sha256"] == unblind["eval220_de_outcomes_sha256"]
+
+    # S4 unexpressed targets verified 0.0% present in actual Phase 3 Source: prompts
+    assert final_sum["arms"]["raw_flex"]["diagnostics"]["target_in_source_top1000_rate_by_stratum"]["S4_unexpressed_neg_control"] == 0.0
+    assert final_sum["arms"]["flex_rescue_10x3p"]["diagnostics"]["target_in_source_top1000_rate_by_stratum"]["S4_unexpressed_neg_control"] == 0.0
+
+    # Total reconciled Modal spend across all 10 Study 1 apps strictly under $15.00 authorized cap
+    assert final_bill["n_apps"] == 10
+    assert final_bill["actual_total_usd"] <= 15.00
+    assert final_bill["actual_total_usd"] < 8.50
+

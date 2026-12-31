@@ -139,6 +139,7 @@ def score_downstream_recovery(
     *,
     top_k_values: Sequence[int] = (50, 100),
     obs_sig_genes: set[str] | frozenset[str] | None = None,
+    compute_spearman: bool = True,
 ) -> dict[str, Any]:
     """Score one `(target_gene, state)` prediction against observed DESeq2 z-scores (cis excluded)."""
     target_up = target_gene.strip().upper()
@@ -180,14 +181,17 @@ def score_downstream_recovery(
     }
 
     # Full-universe Spearman on all measured genes (unpredicted genes = 0.0)
-    universe_genes = sorted(obs_clean.keys())
-    p_vec = np.array([pred_clean.get(g, 0.0) for g in universe_genes], dtype=np.float64)
-    z_vec = np.array([obs_clean[g] for g in universe_genes], dtype=np.float64)
-    if np.allclose(p_vec, p_vec[0]) or np.allclose(z_vec, z_vec[0]):
-        out["universe_spearman_rho"] = None
+    if compute_spearman:
+        universe_genes = sorted(obs_clean.keys())
+        p_vec = np.array([pred_clean.get(g, 0.0) for g in universe_genes], dtype=np.float64)
+        z_vec = np.array([obs_clean[g] for g in universe_genes], dtype=np.float64)
+        if np.allclose(p_vec, p_vec[0]) or np.allclose(z_vec, z_vec[0]):
+            out["universe_spearman_rho"] = None
+        else:
+            rho = float(spearmanr(p_vec, z_vec).statistic)
+            out["universe_spearman_rho"] = rho if math.isfinite(rho) else None
     else:
-        rho = float(spearmanr(p_vec, z_vec).statistic)
-        out["universe_spearman_rho"] = rho if math.isfinite(rho) else None
+        out["universe_spearman_rho"] = None
 
     for k in top_k_values:
         top_k_items = ranked_all[:k]
@@ -261,18 +265,6 @@ def score_context_switching(
     swapped_vals: list[float] = []
 
     for g in genes:
-        for sp in states:
-            for so in states:
-                res = score_downstream_recovery(
-                    preds_by_gene_state[(g, sp)],
-                    obs_by_gene_state[(g, so)],
-                    g,
-                    top_k_values=(50, 100),
-                )
-                val = res[metric_key]
-                if val is not None:
-                    matrix_sum[sp][so].append(float(val))
-        # Per-gene diagonal minus off-diagonal paired comparison
         diag = []
         off = []
         for sp in states:
@@ -282,13 +274,16 @@ def score_context_switching(
                     obs_by_gene_state[(g, so)],
                     g,
                     top_k_values=(50, 100),
+                    compute_spearman=(metric_key == "universe_spearman_rho"),
                 )
                 val = res[metric_key]
                 if val is not None:
+                    vf = float(val)
+                    matrix_sum[sp][so].append(vf)
                     if sp == so:
-                        diag.append(float(val))
+                        diag.append(vf)
                     else:
-                        off.append(float(val))
+                        off.append(vf)
         if diag and off:
             matched_vals.append(float(np.mean(diag)))
             swapped_vals.append(float(np.mean(off)))

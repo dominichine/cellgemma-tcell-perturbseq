@@ -167,7 +167,13 @@ def leave_one_gene_out_switching(
         diag, off = [], []
         for sp in states:
             for so in states:
-                sc = score_downstream_recovery(preds_by_gs[(g, sp)], obs_by_gs[(g, so)], g, top_k_values=(50, 100))
+                sc = score_downstream_recovery(
+                    preds_by_gs[(g, sp)],
+                    obs_by_gs[(g, so)],
+                    g,
+                    top_k_values=(50, 100),
+                    compute_spearman=False,
+                )
                 val = sc[metric_key]
                 if val is not None:
                     (diag if sp == so else off).append(float(val))
@@ -329,12 +335,12 @@ def _generate_figures(summary: Mapping[str, Any], fig_dir: Path) -> list[str]:
             ax0.text(xi + offs, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=8.5)
     ax0.set_xticks(x3)
     ax0.set_xticklabels(STATES)
-    ax0.set_ylim(0.0, 1.08)
+    ax0.set_ylim(0.0, 1.15)
     ax0.set_ylabel("AUROC (Measured Non-Target Pred Count)")
     ax0.set_title("A. Activity Calibration & Non-Expression Abstention\n(flex_rescue_10x3p)")
-    ax0.legend(frameon=False, fontsize=8, loc="lower right")
+    ax0.legend(frameon=False, fontsize=8, loc="upper left", ncol=1)
 
-    # Panel B: Mean measured non-target gene count by group (S2 vs S3 vs S4) in Stim8hr
+    # Panel B: Mean measured non-target gene count by group (S2 vs S4) across states
     s2_res = [act_res[st]["measured_non_target"]["mean_pred_activity_S2_expressed"] or 0.0 for st in STATES]
     s4_res = [act_res[st]["measured_non_target"]["mean_pred_activity_S4_unexpressed"] or 0.0 for st in STATES]
     s2_raw = [act_raw[st]["measured_non_target"]["mean_pred_activity_S2_expressed"] or 0.0 for st in STATES]
@@ -345,9 +351,10 @@ def _generate_figures(summary: Mapping[str, Any], fig_dir: Path) -> list[str]:
     ax1.bar(x3 + 1.5 * 0.19, s4_raw, width=0.19, color="#FEB2B2", label="Raw Flex S4")
     ax1.set_xticks(x3)
     ax1.set_xticklabels(STATES)
+    ax1.set_ylim(0, max(s2_res) * 1.25)
     ax1.set_ylabel("Mean Predicted Measured Non-Target DEGs")
-    ax1.set_title("B. Predicted Response Size: S2 Expressed vs. S4 Unexpressed")
-    ax1.legend(frameon=False, fontsize=8, loc="upper right")
+    ax1.set_title("B. Predicted Response Size: S2 vs. S4 Unexpressed")
+    ax1.legend(frameon=False, fontsize=8, loc="upper left", ncol=2)
 
     fig.suptitle("Study 1 Endpoint 3: Activity Calibration & Non-Expression Hallucination Audit", fontsize=11.5, fontweight="bold")
     fig.tight_layout()
@@ -552,7 +559,9 @@ def analyze_phase4(
                 for d_id in sorted(donor_counts.keys()):
                     sub_d = [r for r in sub if r["donor_id"] == d_id]
                     agg_d = aggregate_stage1_consensus([_to_parsed(r["up_genes"], r["down_genes"]) for r in sub_d], g)
-                    sc_d = score_downstream_recovery(agg_d["consensus_scores"], obs_z[(g, st)], g, top_k_values=(100,))
+                    sc_d = score_downstream_recovery(
+                        agg_d["consensus_scores"], obs_z[(g, st)], g, top_k_values=(100,), compute_spearman=False
+                    )
                     if sc_d["top100_mean_signed_z"] is not None:
                         donor_scores_map[d_id].append(float(sc_d["top100_mean_signed_z"]))
 
@@ -837,6 +846,13 @@ def analyze_phase4(
 
 
 if __name__ == "__main__":
+    import sys
+
+    if "--figures-only" in sys.argv:
+        summary_data = json.loads(Path("results/phase4_final_eval_summary.json").read_text(encoding="utf-8"))
+        paths = _generate_figures(summary_data, Path("results/figures"))
+        print("Regenerated figures:", paths)
+        sys.exit(0)
     s = analyze_phase4()
     print("=== STUDY 1 PHASE 4 FINAL EVALUATION COMPLETE ===")
     print(f"Scorable pairs: {s['eval_coverage']['n_scorable_pairs']}/{s['eval_coverage']['n_eval_gene_state_pairs_locked']} "

@@ -1,0 +1,21 @@
+{
+  "phase": "Study 1 Phase 4A Unblinding Extraction Audit",
+  "unblinding_gate_verified": true,
+  "panel_sha256": "dba38ac5a8525f7c6570bad64981be53ebd805bcd5aba8436fcadf9e09a50a42",
+  "verified_predictions_sha256": "48a39c017bbd041af68408de6fe1845c47c06f03a4fcdb41355829d41461bd04",
+  "verified_baselines_sha256": "40ff19ea968dc49b978e9e758a63aef9a912fd74cc490766bad8cbb92a002f97",
+  "verified_n_generations": 10560,
+  "eval_rows_extracted": 639,
+  "eval_genes_covered_any_state": 214,
+  "eval_rows_by_state": {
+    "Rest": 213,
+    "Stim8hr": 214,
+    "Stim48hr": 212
+  },
+  "nonfinite_z_entries_replaced_total": 0,
+  "nonfinite_lfc_entries_replaced_total": 0,
+  "eval220_de_outcomes_vol_path": "/vol/extracted/eval220_de_outcomes.json",
+  "eval220_de_outcomes_sha256": "5d52f6698e7d1541a5d66433d58b4b604925b0e4d41af654134a0902a7eef4d4",
+  "elapsed_seconds": 21.96,
+  "estimated_all_resource_cpu_usd": 0.0039
+}
