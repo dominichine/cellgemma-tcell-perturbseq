@@ -110,3 +110,41 @@ def test_activity_and_hallucination_audit_and_baselines():
     )
     assert b4 == {"G1": pytest.approx(3.0), "G2": pytest.approx(-3.0)}
     assert math.isfinite(b4["G1"])
+
+
+def test_d005_both_sides_contrast_and_measured_non_target_activity_count():
+    # Unipolar output (only up predictions, zero down predictions): both_sides contrast MUST be None
+    agg = aggregate_stage1_consensus(
+        [_parsed(up=("LCK", "G1", "UNMEASURED"), down=())],
+        target_gene="LCK",
+        measured_genes={"LCK", "G1", "G2"},
+    )
+    # Excludes cis target LCK and UNMEASURED -> only G1 counted
+    assert agg["mean_total_degs"] == pytest.approx(3.0)
+    assert agg["mean_measured_non_target_degs"] == pytest.approx(1.0)
+
+    sc_uni = score_downstream_recovery(agg["consensus_scores"], {"LCK": -50.0, "G1": 3.0, "G2": -2.0}, "LCK", top_k_values=(50,))
+    assert sc_uni["top50_has_both_sides"] is False
+    assert sc_uni["top50_up_minus_down_z_both_sides"] is None
+    assert sc_uni["top50_up_minus_down_z"] == pytest.approx(3.0)
+
+    # Bipolar output: both_sides contrast matches up_minus_down_z
+    sc_bi = score_downstream_recovery({"G1": 1.0, "G2": -1.0}, {"G1": 3.0, "G2": -2.0}, "LCK", top_k_values=(50,))
+    assert sc_bi["top50_has_both_sides"] is True
+    assert sc_bi["top50_up_minus_down_z_both_sides"] == pytest.approx(5.0)
+    assert sc_bi["top50_up_minus_down_z"] == pytest.approx(5.0)
+
+
+def test_phase3_pre_unblinding_baselines_lock_matches_panel():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    panel = json.loads((root / "results/study1_prereveal_panel_lock.json").read_text(encoding="utf-8"))
+    base = json.loads((root / "results/phase3_baselines_lock.json").read_text(encoding="utf-8"))
+    assert base["blinding_status"] == "EVAL_220_OUTCOMES_UNOPENED_BASELINES_LOCKED"
+    assert base["panel_sha256"] == panel["panel_sha256"]
+    assert base["b1_string_kg_covered_eval_genes"] == 220
+    assert base["b2_nadig_jurkat_covered_s1_eval_genes"] == 51
+    assert base["b2_nadig_jurkat_missing_s1_eval_genes"] == ["OGT"]
+    assert base["b4_dev20_states_locked"] == ["Rest", "Stim8hr", "Stim48hr"]

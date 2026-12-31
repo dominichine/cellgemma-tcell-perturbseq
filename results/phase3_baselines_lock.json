@@ -1,0 +1,26 @@
+{
+  "phase": "Study 1 Phase 3 Pre-Unblinding Baseline Lock",
+  "blinding_status": "EVAL_220_OUTCOMES_UNOPENED_BASELINES_LOCKED",
+  "panel_sha256": "dba38ac5a8525f7c6570bad64981be53ebd805bcd5aba8436fcadf9e09a50a42",
+  "input_hashes": {
+    "kg_sentences_sha256": "789851c4a58e60f2affce93b10bcafddb6b30000aeba1f62714a02afd1e697d3",
+    "dev20_de_outcomes_sha256": "13d77e5a1df181bdf8bcff5386308eefe8ad68c524271ef6bb8dc67536e4d17e",
+    "jurkat_b2_lookup_sha256": "9f80a00094a70b1f06c718ec0b139643041412d59cbf152c69ed01d0010a3fd2"
+  },
+  "eval_genes_count": 220,
+  "b1_string_kg_covered_eval_genes": 220,
+  "b2_nadig_jurkat_covered_s1_eval_genes": 51,
+  "b2_nadig_jurkat_total_s1_eval_genes": 52,
+  "b2_nadig_jurkat_missing_s1_eval_genes": [
+    "OGT"
+  ],
+  "b3_state_swapped_definition": "Defined deterministically from locked Phase 3 predictions (Pred[s'] vs Obs[s])",
+  "b4_dev20_states_locked": [
+    "Rest",
+    "Stim8hr",
+    "Stim48hr"
+  ],
+  "b4_dev20_n_rows_used": 57,
+  "locked_baselines_file": "data/processed/phase3_locked_baselines.json",
+  "locked_baselines_sha256": "40ff19ea968dc49b978e9e758a63aef9a912fd74cc490766bad8cbb92a002f97"
+}
