@@ -1,0 +1,3 @@
+arm,generations,stop_none,stop_any,length_none,length_any,no_negative,median_tokens_no_negative
+raw_flex,5280,4012,371,26,871,4038,23.0
+flex_rescue_10x3p,5280,382,513,3,4382,385,25

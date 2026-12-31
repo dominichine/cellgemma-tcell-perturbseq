@@ -1,0 +1,94 @@
+{
+  "archives": {
+    "eval220_de_outcomes": "5d52f6698e7d1541a5d66433d58b4b604925b0e4d41af654134a0902a7eef4d4",
+    "phase3_eval_predictions": "48a39c017bbd041af68408de6fe1845c47c06f03a4fcdb41355829d41461bd04",
+    "phase3_locked_baselines": "40ff19ea968dc49b978e9e758a63aef9a912fd74cc490766bad8cbb92a002f97"
+  },
+  "code": {
+    "scripts/run_token_sensitivity.py": "939cc1fa72988ba7e5a66c8e8e6ea42d43aa1b00df604c2549a4fd263ef261a4",
+    "scripts/score_token_sensitivity.py": "012de858f92a1e46552e43a92b1983d209460b9cabd05eaa0cb5ea68e6cd0572",
+    "src/tcell_perturb/cellgemma_serving.py": "307053a4b42bb1a13e6b778a609858511f7c03523d845780e3477ecd4e17223f",
+    "src/tcell_perturb/scoring.py": "f3e1d3005dafb3b12b755647659ad0531dd2eacaa248e7ebab521e11f7615c9b",
+    "src/tcell_perturb/token_budget.py": "c9a6fccd04af83997cc9193faa69e07b1e3e7d1fd4989b384ad6a11a0bd0a68c",
+    "src/tcell_perturb/token_scores.py": "008e7fcf2876e461e9a2c771702515b276ab0ab7957625dd433015c6eeda7b3e",
+    "src/tcell_perturb/token_study.py": "f45678824e949d8d0d4dd2e3b3d43368d0486d88a81e23f7abfedbb66312d012",
+    "src/tcell_perturb/token_worker.py": "780d48118cd0f37d0fbf0318289d059ce6b97efa62dc228e830a389b0d19fce4"
+  },
+  "genes": [
+    "STAT2",
+    "IFNAR2",
+    "IRF2",
+    "BCL10",
+    "MALT1",
+    "CST3",
+    "LTBP4",
+    "MAPK8",
+    "HDAC2",
+    "NFKB2"
+  ],
+  "limits": [
+    2048,
+    4096,
+    8192
+  ],
+  "manifest_sha256": "714fce2b40d0ace1223231f9de44112f3f413d7cc1f33ab1426988afae6c6ad6",
+  "max_input": 4824,
+  "pair_sha256": "f5e5d7c91ad1cc6dcfdd692b2c8c2498ddd7563357b40b10a7d28041ea324050",
+  "phase3": {
+    "arms": [
+      "raw_flex",
+      "flex_rescue_10x3p"
+    ],
+    "input_hashes": {
+      "jurkat_prior_sha256": "d653af49ff015181720074078e2dfbb484a9ccf769ced2b5bdb87b8dfb2a8c58",
+      "kg_sentences_sha256": "789851c4a58e60f2affce93b10bcafddb6b30000aeba1f62714a02afd1e697d3",
+      "ntc_npz_sha256": "586ee051a163e6896ad9386f689d4677f187aadf59558fa4cf3c696abfbf0dff",
+      "panel_sha256": "dba38ac5a8525f7c6570bad64981be53ebd805bcd5aba8436fcadf9e09a50a42",
+      "rescue_ref_sha256": "7ede9ebdf52454a1e9660c04fdf4c056c4e843d22204ccbc96eec378deee988c",
+      "script_sha256": "8abde4892e490261f6df8aa8d02b5e5a0a1bdcf8d88ea3e0003c09f4ab3d0605"
+    },
+    "model_pinned_sha": "6212145e0131d3744171739ea5232afc6aaa7c76",
+    "model_repo": "google/cellgemma-e4b",
+    "n_ntc_per_state": 8,
+    "phase": "phase3_eval_locked_inference",
+    "sampling": {
+      "base_seed": 20261231,
+      "max_tokens": 2048,
+      "stop_token_ids": [
+        1,
+        106
+      ],
+      "temperature": 0.7,
+      "top_k": -1,
+      "top_p": 1.0
+    },
+    "states": [
+      "Rest",
+      "Stim8hr",
+      "Stim48hr"
+    ]
+  },
+  "phase3_sha256": "c541caaaacf40a9c80da43f22308769bdc14dc13291d7eedfed68872f78cddf3",
+  "policy": {
+    "batch": 900,
+    "batch_size": 120,
+    "batches": 4,
+    "cap_usd": 5.0,
+    "checkpoint": 45,
+    "containers": 1,
+    "cores": 8,
+    "execution": 3900,
+    "gib": 32,
+    "gpu": "L40S",
+    "invocations": 1,
+    "load": 240,
+    "max_seconds": 4500,
+    "reserve_usd": 1.5,
+    "retries": 0,
+    "shutdown": 300,
+    "startup": 300,
+    "usd_per_sec": 0.00074
+  },
+  "primary": "supplemented 8192 minus 2048 STAT2 and IFNAR2",
+  "prompts": 480
+}
