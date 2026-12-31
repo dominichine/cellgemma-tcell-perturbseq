@@ -52,3 +52,11 @@ To re-run local panel-building or full Phase 4 scoring from raw downloaded JSON 
 | [scripts/](scripts/) | Modal Phase 1–4A extraction/inference runners and deterministic local Phase 2/3/4 analysis scripts. |
 | [tests/](tests/) | Automated offline unit, blinding, cost-guard, scoring, and independent-review `pytest` suite (`25 passed`). |
 | [results/](results/) | Cryptographic lock manifests, final metrics (`phase4_final_eval_summary.json`, `phase4_per_pair_scores.csv`), figures, and billing. |
+
+---
+
+## License
+
+- **Code & tests** (`src/`, `scripts/`, `tests/`): [MIT License](LICENSE).
+- **Reports, figures, & derived evaluation tables** (`STUDY_REPORT.md`, `REVIEW.md`, `protocol.md`, `DECISIONS.md`, `results/`): [CC BY 4.0](LICENSE-CC-BY-4.0.txt).
+- **Third-party datasets & weights**: Neither `GSE314342` / `GSE264667` raw data nor `google/cellgemma-e4b` weights are redistributed here; they remain under their original licenses / Gemma Terms of Use.

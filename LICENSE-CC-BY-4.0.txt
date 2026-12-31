@@ -1,0 +1,29 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 Dominic Hine
+
+The written reports, protocol, decision logs, figures, and derived evaluation
+summary tables in this repository (`STUDY_REPORT.md`, `REVIEW.md`,
+`protocol.md`, `DECISIONS.md`, `COLLABORATION.md`, `results/figures/*`, and
+`results/*.json` / `results/*.csv`) are licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0).
+
+To view a copy of this license, visit:
+https://creativecommons.org/licenses/by/4.0/
+
+You are free to:
+- Share — copy and redistribute the material in any medium or format
+- Adapt — remix, transform, and build upon the material for any purpose,
+  even commercially
+
+Under the following terms:
+- Attribution — You must give appropriate credit, provide a link to the
+  license, and indicate if changes were made.
+
+Third-party assets notice:
+- Source single-cell Perturb-seq data (`GSE314342`, Zhu, Dann, Yan, Satpathy,
+  Pritchard & Marson et al., Cell 2026) and Nadig/Replogle Perturb-seq data
+  (`GSE264667`) are not redistributed in this repository and remain subject to
+  their respective data-access terms and licenses.
+- `google/cellgemma-e4b` model weights and knowledge-graph files are not
+  redistributed in this repository and remain subject to the Gemma Terms of Use.
