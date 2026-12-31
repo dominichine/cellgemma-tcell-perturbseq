@@ -1,0 +1,7 @@
+arm,original,n,replay_continued,other_draw_first5_matches,other_draw_n,median_original_size,median_replayed_size,median_signed_jaccard,exact,up_exact,down_exact,same_count,same_set,terminal_only,first_1,first_5,first_10,first_25,first_50,first_100,first_up_1,first_up_5,first_up_10,first_up_25,first_up_50,first_up_100
+raw_flex,all,240,51,0,1680,22.5,20.5,0.9073684210526316,118,121,182,181,119,2,234,209,184,135,119,118,232,175,131,27,3,0
+raw_flex,length,45,41,0,315,987,971,0.10266821345707657,0,0,1,41,0,0,44,33,21,4,0,0,44,36,24,5,2,0
+raw_flex,stop,195,10,0,1365,12,12,1.0,118,121,181,140,119,2,190,176,163,131,119,118,188,139,107,22,1,0
+flex_rescue_10x3p,all,240,199,0,1680,994.0,994.0,0.2113131169133949,10,12,30,200,10,0,224,158,106,38,16,10,231,168,115,34,9,1
+flex_rescue_10x3p,length,199,185,0,1393,999,997,0.21005385996409337,0,0,7,185,0,0,188,127,82,24,5,0,192,138,95,30,7,1
+flex_rescue_10x3p,stop,41,14,0,287,42,41,0.21257237386269645,10,12,23,15,10,0,36,31,24,14,11,10,39,30,20,4,2,0

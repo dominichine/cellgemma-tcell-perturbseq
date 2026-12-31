@@ -163,7 +163,35 @@ The five named targets included the IFN trio and two deliberately strong example
 
 **Top-50 sensitivity.** Native mean signed z was +0.0113, +0.0330 and +0.0464 (49.31%, 49.78%, 50.11%). Supplemented scores were −0.0698, −0.0694 and −0.0422 (48.13%, 48.13%, 48.47%). B4 scored +0.5245 and 62.27%. One native pair had 26 eligible genes. All others reached 50. The small positive change here and negative supplemented top-100 change show that the result depends on scoring depth.
 
-**Historical replay, separate from the length effect.** Despite matching all 480 input hashes and seeds, both ordered parsed lists matched the original draw exactly for only 118/240 native and 10/240 supplemented draws. Historical length stops were 45 and 199, with 174 and 22 negative-free draws. The new shortest prefixes omitted tokens in 51 and 199 draws and had 173 and 21 negative-free draws. Mean top-100 signed z at 2,048 shifted by +0.0403 native and +0.0145 supplemented relative to the archive. Agreement shifted by +1.40 and +1.00 pp. No attempt was made to rerun for closer agreement.
+### Replay diagnostics
+
+**The new 2,048-token prefixes are fresh samples.** All 480 tasks matched on draw identity, prompt hash, input length and seed. The model revision and the vLLM, Transformers and PyTorch versions bound by the original manifest matched. Even so, only **118/240 native** and **10/240 supplemented** draws reproduced both ordered lists exactly. Here “first five” compares up to five parsed genes separately in each direction, keeping shorter lists intact.
+
+| Original input | Median parsed genes | First five match | Full match among early stops | Full match among length stops |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 22.5 | 209/240 | 118/195 | 0/45 |
+| Supplemented | 994 | 158/240 | 10/41 | 0/199 |
+
+Longer lists offer more opportunities for divergence. Even ignoring order, only 10/240 supplemented draws had identical sets of signed genes. Across all 240 supplemented draws, median overlap was 0.211, measured as intersection size divided by union size.
+
+As a pairing check, comparing each supplemented draw with the seven other draws for the same target and state gave 0/1,680 first-five matches. The [draw summary](results/token_sensitivity/replay_diagnostic/draw_summary.csv) shows that 14 of 41 original early stops continued past 2,048 on replay, and 14 of 199 original length stops ended early. The two runs thus had equal supplemented totals at the limit despite different draws reaching it. Native length stops changed from 45 to 51. Negative-free draws changed from 174 to 173 native and 22 to 21 supplemented.
+
+**Why the outputs could differ.** The [original runner](scripts/modal_step3_eval_infer.py) submitted 82 batches of 128 prompts and one of 64. The [follow-up](src/tcell_perturb/token_worker.py) used four batches of 120 in a different order and allowed longer generation. Both sampled at temperature 0.7. [vLLM 0.36.0](https://docs.vllm.ai/en/v0.36.0/usage/reproducibility/) gives no default guarantee of identical outputs. Neither runner explicitly enabled [batch invariance](https://docs.vllm.ai/en/v0.36.0/features/batch_invariance/). Small numerical differences can change a sampled token and hence the context for later tokens. Batch composition or scheduling is a plausible explanation. These records cannot isolate the cause.
+
+Phase 3 parsed the text returned by vLLM. The follow-up decoded each token prefix independently and used the same first-occurrence parser. Parsing alone cannot explain the differences in generated token counts. Phase 3 retained only parsed lists and metadata, so we cannot compare the original token sequences or locate the first differing token.
+
+**Effect on interpretation.** The [comparison summary](results/token_sensitivity/replay_diagnostic/comparison_summary.csv) weights the 30 pairs in each arm equally. Replay compares new and original 2,048-token scores. Length compares 8,192 and 2,048 within the new generations. Mean absolute changes measure the size of each pair’s change before averaging. Net changes allow gains and losses to cancel.
+
+| Input and comparison | Net signed z | Mean absolute z change | Net agreement (pp) | Mean absolute agreement change (pp) |
+| --- | ---: | ---: | ---: | ---: |
+| Native replay | +0.0403 | 0.1147 | +1.40 | 3.86 |
+| Native length | +0.0163 | 0.0444 | +0.23 | 1.63 |
+| Supplemented replay | +0.0145 | 0.1158 | +1.00 | 4.87 |
+| Supplemented length | −0.0305 | 0.0855 | −0.90 | 2.97 |
+
+On replay, the sign of mean signed z held for 30/30 supplemented and 24/30 native pairs. Supplemented top-100 lists shared 57.43 genes on average. Across 1,723 shared gene appearances, none changed consensus sign. The model and B4 switched places on mean signed z for three supplemented pairs. See the [pair comparisons](results/token_sensitivity/replay_diagnostic/pair_comparisons.csv). B4 still led on average. All 24 fixed IFN mismatches persisted in the original evaluation and at every new cutoff.
+
+The length comparison remains paired because each new generation supplied all three prefixes. We interpret small changes cautiously. This single replay cannot estimate run-to-run variance across the full panel. No generations were repeated to improve agreement. See [offline verification and required archives](results/token_sensitivity/replay_diagnostic/README.md).
 
 These are descriptive results from selected targets. The 8,192 limit still censored 51/240 native and 198/240 supplemented generations. Each set of prefixes shares a trajectory, the states share targets and the transcripts co-vary. The comparison gives neither full-panel ranks at 8,192 nor an estimate for all 220 targets. Figure 4 and the original evaluation remain at 2,048.
 

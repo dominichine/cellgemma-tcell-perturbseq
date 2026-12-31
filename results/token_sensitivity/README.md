@@ -51,3 +51,7 @@ With tracked files alone, run the following from the repository root to check th
 uv run --frozen python scripts/summarize_token_sensitivity.py
 git diff --exit-code -- results/token_sensitivity/summary.csv
 ```
+
+## Historical replay diagnostics
+
+The [offline diagnostic](replay_diagnostic/README.md) compares the two 2,048-token samples separately from the within-run length change. With tracked files, run `uv run --frozen python scripts/check_replay.py` to verify the public comparisons and reproduce the [summary](replay_diagnostic/comparison_summary.csv). Reconstructing the [draw counts](replay_diagnostic/draw_summary.csv) and [consensus overlaps](replay_diagnostic/pair_comparisons.csv) requires the private checkpoints.

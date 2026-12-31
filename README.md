@@ -15,6 +15,8 @@ Downstream scores exclude the knocked-down gene. Active pairs had at least 20 ot
 
 **Post hoc check on ten targets.** In a separate paired run, all 24 highlighted IFN transcript mismatches persisted at 2,048, 4,096 and 8,192 tokens. Across the 30 supplemented pairs, top-100 agreement moved from 50.27% to 49.37%. Even at 8,192, 198/240 supplemented generations reached the limit. The original 220-target results and Figure 4 remain at 2,048.
 
+**Replay caveat.** With the same prompts and seeds, only 10/240 supplemented draws reproduced both ordered gene lists exactly at 2,048 tokens. Across 30 pairs, the mean absolute change in directional agreement was **4.87 percentage points on replay** and **2.97 points when extending the new outputs to 8,192**. Batch differences may have contributed. The exact cause is unknown. We compare lengths only within the new generations and interpret small changes cautiously. [Replay diagnostics](STUDY_REPORT.md#replay-diagnostics)
+
 **[Figure 4 · IFN target ranks](results/figures/fig4_ifn_target_ranks.png)** · [Post hoc ten-target length comparison](STUDY_REPORT.md#paired-token-sensitivity) · [Full results](STUDY_REPORT.md) · [Methods](protocol.md) · [Codex audit](REVIEW.md)
 
 ## What changed in the inputs
@@ -43,15 +45,18 @@ From the repository root, with uv and the locked dependencies, these commands re
 uv sync --frozen
 uv run --frozen python scripts/plot_ifn_target_ranks.py
 uv run --frozen python scripts/summarize_token_sensitivity.py
+uv run --frozen python scripts/check_replay.py
 uv run --frozen pytest -q -rs
 ```
 
 | Checkout | Current suite | Historical at `9e6931f` |
 | --- | --- | --- |
-| Tracked files alone | 32 passed, 5 skipped | 21 passed, 4 skipped |
-| Original local archives available | 37 passed | 25 passed |
+| Tracked files alone | 36 passed, 6 skipped | 21 passed, 4 skipped |
+| Original and follow-up archives available | 42 passed | 25 passed |
 
-Four historical checks use ignored `data/processed/` files for development prompt exposure, calibration, the archive hash chain and full evaluation rescoring. They require Phase 2/2C/2D generation archives, development outcomes, the Jurkat lookup, Phase 3 predictions and baselines, and Phase 4 outcomes. A fifth checks the new manifest and historical subset. With the last three archives, run the following locally.
+Four historical checks use ignored `data/processed/` files for development prompt exposure, calibration, the archive hash chain and full evaluation rescoring. They require Phase 2/2C/2D generation archives, development outcomes, the Jurkat lookup, Phase 3 predictions and baselines, and Phase 4 outcomes. A fifth checks the new manifest and historical subset. A sixth rebuilds the [replay diagnostics](results/token_sensitivity/replay_diagnostic/README.md) from those study files and the private follow-up checkpoints. The public `check_replay.py` command verifies the aggregate comparisons and regenerates the four-row summary.
+
+With the original Phase 3 predictions, locked baselines and Phase 4 outcomes, run the following locally.
 
 ```bash
 uv run --frozen python scripts/analyze_token_archive.py
