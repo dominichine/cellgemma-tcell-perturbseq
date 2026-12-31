@@ -21,6 +21,7 @@ from collections import defaultdict
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -40,7 +41,7 @@ from tcell_perturb.scoring import (
     score_downstream_recovery,
 )
 
-DEFAULT_KG_PATH = Path("/Users/dom/Projects/biological-counterexamples/data/reference_docs/hf_kg_sentences_resolved.json")
+DEFAULT_KG_PATH = Path(os.environ.get("CELLGEMMA_KG_PATH", "data/reference_docs/kg_sentences.json"))
 STATES = ("Rest", "Stim8hr", "Stim48hr")
 
 
@@ -244,11 +245,11 @@ def _generate_figures(summary: Mapping[str, Any], fig_dir: Path) -> list[str]:
 
     # Panel B: Downstream recovery (top100_mean_signed_z) across strata vs baselines
     cats = [
-        ("all", "All Eval\n(220g)"),
+        ("all", "All Scorable\n(214g, 639p)"),
         ("active_ge20", "Active\n(>=20 DE)"),
-        ("S1_jurkat_seen", "S1 Jurkat\nSeen"),
-        ("S2a_k562_seen", "S2a T-Cell\n(K562 seen)"),
-        ("S2b_never_perturbed_in_SFT", "S2b T-Cell\n(Never SFT)"),
+        ("S1_jurkat_seen", "S1 Jurkat\n(50g, 148p)"),
+        ("S2a_k562_seen", "S2a T-Cell\n(K562 roster)"),
+        ("S2b_never_perturbed_in_SFT", "S2b T-Cell\n(Outside rosters)"),
         ("S3_unbiased_expressed_unseen", "S3 Random\nUnseen"),
     ]
     x2 = np.arange(len(cats))
@@ -261,19 +262,19 @@ def _generate_figures(summary: Mapping[str, Any], fig_dir: Path) -> list[str]:
     ax1.axhline(0.0, color="#666666", lw=0.8, ls="--")
     ax1.bar(x2 - 1.5 * bw, raw_v, width=bw, color="#D98B87", label="CellGemma raw_flex")
     ax1.bar(x2 - 0.5 * bw, res_v, width=bw, color="#1F77B4", label="CellGemma flex_rescue_10x3p")
-    ax1.bar(x2 + 0.5 * bw, b1_v, width=bw, color="#718096", label="B1 STRING-KG lookup")
+    ax1.bar(x2 + 0.5 * bw, b1_v, width=bw, color="#718096", label="B1 STRING-KG (all-neg)")
     ax1.bar(x2 + 1.5 * bw, b4_v, width=bw, color="#CBD5E0", edgecolor="#4A5568", lw=0.5, label="B4 Dev Generic Mean")
-    # Overlay B2 Jurkat lookup diamond on S1
+    # Overlay B2 Jurkat lookup diamond on S1 (exact 49-gene, 145-pair paired coverage)
     b2_s1 = summary["baselines"]["B2_nadig_jurkat_S1_paired"]["B2_nadig_jurkat"]["top100_mean_signed_z"]
     if b2_s1 is not None:
-        ax1.scatter([2], [b2_s1], marker="D", s=58, color="#D69E2E", edgecolor="black", zorder=5, label=f"B2 Jurkat S1 ({b2_s1:+.3f})")
+        ax1.scatter([2], [b2_s1], marker="D", s=58, color="#D69E2E", edgecolor="black", zorder=5, label=f"B2 Jurkat S1 (49g/145p: {b2_s1:+.3f})")
     ax1.set_xticks(x2)
-    ax1.set_xticklabels([lbl for _, lbl in cats], fontsize=8.5)
+    ax1.set_xticklabels([lbl for _, lbl in cats], fontsize=8.0)
     ax1.set_ylabel("Top-100 Mean Signed DESeq2 z-score\n(cis target excluded)")
     ax1.set_title("B. Zero-Shot Downstream Recovery Across Strata (3 States Pooled)")
-    ax1.legend(frameon=False, fontsize=8, ncol=2, loc="upper right")
+    ax1.legend(frameon=False, fontsize=7.6, ncol=2, loc="upper right")
 
-    fig.suptitle("Study 1 (GSE314342 Primary Human CD4+ T Cells): 220 Held-Out Evaluation Genes", fontsize=11.5, fontweight="bold")
+    fig.suptitle("Study 1 (GSE314342 Primary Human CD4+ T Cells): 220 Locked (214 Scorable) Held-Out Eval Genes", fontsize=11.0, fontweight="bold")
     fig.tight_layout()
     p1 = fig_dir / "fig1_rescue_and_strata.png"
     fig.savefig(p1)
@@ -328,16 +329,16 @@ def _generate_figures(summary: Mapping[str, Any], fig_dir: Path) -> list[str]:
     au_s2s4 = [act_res[st]["measured_non_target"]["auroc_S2_expressed_vs_S4_unexpressed"] or 0.5 for st in STATES]
     ax0.axhline(0.5, color="#888888", ls="--", lw=0.9)
     ax0.bar(x3 - w3, au_all, width=w3, color="#2B6CB0", label="Active vs Inert (All Eval)")
-    ax0.bar(x3, au_s3, width=w3, color="#63B3ED", label="Active vs Inert (S3 Unbiased)")
-    ax0.bar(x3 + w3, au_s2s4, width=w3, color="#2F855A", label="S2 Expressed vs S4 Unexpressed")
+    ax0.bar(x3, au_s3, width=w3, color="#63B3ED", label="Active vs Inert (S3: n=2/2/3 act)")
+    ax0.bar(x3 + w3, au_s2s4, width=w3, color="#2F855A", label="S2 Expressed vs S4 Low-Expr")
     for offs, vals in ((-w3, au_all), (0, au_s3), (w3, au_s2s4)):
         for xi, v in zip(x3, vals):
             ax0.text(xi + offs, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=8.5)
     ax0.set_xticks(x3)
     ax0.set_xticklabels(STATES)
-    ax0.set_ylim(0.0, 1.15)
-    ax0.set_ylabel("AUROC (Measured Non-Target Pred Count)")
-    ax0.set_title("A. Activity Calibration & Non-Expression Abstention\n(flex_rescue_10x3p)")
+    ax0.set_ylim(0.0, 1.18)
+    ax0.set_ylabel("AUROC (Measured Non-Target Residual Count)")
+    ax0.set_title("A. List-Length Calibration & Low-Expr Abstention\n(flex_rescue_10x3p)")
     ax0.legend(frameon=False, fontsize=8, loc="upper left", ncol=1)
 
     # Panel B: Mean measured non-target gene count by group (S2 vs S4) across states
@@ -346,17 +347,17 @@ def _generate_figures(summary: Mapping[str, Any], fig_dir: Path) -> list[str]:
     s2_raw = [act_raw[st]["measured_non_target"]["mean_pred_activity_S2_expressed"] or 0.0 for st in STATES]
     s4_raw = [act_raw[st]["measured_non_target"]["mean_pred_activity_S4_unexpressed"] or 0.0 for st in STATES]
     ax1.bar(x3 - 1.5 * 0.19, s2_res, width=0.19, color="#2B6CB0", label="Rescue S2 (Expressed)")
-    ax1.bar(x3 - 0.5 * 0.19, s4_res, width=0.19, color="#ED8936", label="Rescue S4 (Unexpressed)")
+    ax1.bar(x3 - 0.5 * 0.19, s4_res, width=0.19, color="#ED8936", label="Rescue S4 (Low-Expr)")
     ax1.bar(x3 + 0.5 * 0.19, s2_raw, width=0.19, color="#A0AEC0", label="Raw Flex S2")
     ax1.bar(x3 + 1.5 * 0.19, s4_raw, width=0.19, color="#FEB2B2", label="Raw Flex S4")
     ax1.set_xticks(x3)
     ax1.set_xticklabels(STATES)
     ax1.set_ylim(0, max(s2_res) * 1.25)
-    ax1.set_ylabel("Mean Predicted Measured Non-Target DEGs")
-    ax1.set_title("B. Predicted Response Size: S2 vs. S4 Unexpressed")
+    ax1.set_ylabel("Mean Measured Non-Target Residual Genes")
+    ax1.set_title("B. Residual List Length: S2 vs. S4 Low-Expression Controls")
     ax1.legend(frameon=False, fontsize=8, loc="upper left", ncol=2)
 
-    fig.suptitle("Study 1 Endpoint 3: Activity Calibration & Non-Expression Hallucination Audit", fontsize=11.5, fontweight="bold")
+    fig.suptitle("Study 1 Endpoint 3: List-Length Calibration & Low-Expression Control Audit", fontsize=11.5, fontweight="bold")
     fig.tight_layout()
     p3 = fig_dir / "fig3_activity_and_s4_audit.png"
     fig.savefig(p3)

@@ -11,6 +11,7 @@ Compares:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,7 @@ from tcell_perturb.scoring import (
     score_downstream_recovery,
 )
 
-DEFAULT_KG_PATH = Path("/Users/dom/Projects/biological-counterexamples/data/reference_docs/hf_kg_sentences_resolved.json")
+DEFAULT_KG_PATH = Path(os.environ.get("CELLGEMMA_KG_PATH", "data/reference_docs/kg_sentences.json"))
 
 
 def _to_parsed(up: list[str], down: list[str]) -> ParsedResidualOutput:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,7 @@ from tcell_perturb.panel_builder import (
     count_string_triples,
 )
 
-DEFAULT_KG_PATH = Path("/Users/dom/Projects/biological-counterexamples/data/reference_docs/hf_kg_sentences_resolved.json")
+DEFAULT_KG_PATH = Path(os.environ.get("CELLGEMMA_KG_PATH", "data/reference_docs/kg_sentences.json"))
 EXPECTED_KG_SHA256 = "789851c4a58e60f2affce93b10bcafddb6b30000aeba1f62714a02afd1e697d3"
 
 

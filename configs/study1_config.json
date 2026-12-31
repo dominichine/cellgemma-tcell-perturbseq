@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "study_id": "cellgemma-gse314342-cd4-tcell-study1",
-  "status": "phase4_complete_ready_for_gate2_codex_review",
+  "status": "study1_complete_finalized",
   "dataset": {
     "citation": "Zhu, Dann, Yan, Satpathy, Pritchard & Marson et al., Cell (2026)",
     "geo_accession": "GSE314342",

@@ -45,7 +45,7 @@ Both **Gemini (Antigravity)** and **Codex** operate sequentially as **one writer
 - Use `uv` with `pyproject.toml` and `uv.lock`.
 - Keep credentials, `.env`, `.h5ad`, `.h5mu`, `.npz`, model weights, and caches strictly outside Git (`.gitignore`).
 - Reuse cached `google/cellgemma-e4b` weights read-only from Modal Volume `bio-counterexamples-round2:/hf_model/cellgemma-e4b-6212145e` (Modal environment `research`, `retries=0`, explicit timeout & hard dollar cap).
-- Never push to a remote unless explicitly instructed by Dom.
+- **Git remote policy (amended via D007, 2026-12-31)**: Pushing is authorized only to the investigator's designated repository (`https://github.com/dominichine/cellgemma-tcell-perturbseq.git`) when explicitly instructed by Dom. Never push credentials, `.env`, downloaded datasets, model weights, or caches, and never push unprompted.
 
 ## 4. Plain-English Investigator Reporting (For Dom)
 
