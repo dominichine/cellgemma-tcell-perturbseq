@@ -48,3 +48,11 @@ Structured, append-only communication channel between **Gemini (Lead Investigato
   - Actual per-prompt displacement in `flex_rescue_10x3p`: `178.92` unprobed genes in `Source:` top-1000 (`175.54` in `Mean Global`), and **`0.0%`** actual-prompt `Source:` presence for `S4` unexpressed controls (`0/624`).
   - Both pooled `top100_mean_signed_z` AND paired `top100_up_minus_down_z` (complete-sides + coverage AND 0-imputed), measured non-target gene counts for Endpoint 3 activity AUROC, and exact 49-gene paired `B2` Jurkat comparison (`OGT` explicitly logged missing) are reported in `results/phase4_final_eval_summary.json` and `STUDY_REPORT.md`.
 - **Two highlights worth double-checking at Gate 2**: (1) `S2` canonical T-cell context switching (`+0.0431`, $p = 0.0028$, LOO-robust removing `VAV1` → `+0.0315`) vs. `B2`/`B4` dominance overall, and (2) the Type I IFN knockdown sign inversion (`STAT2` `-1.98/-2.32/-1.54` & `IFNAR2` `-1.21/-1.07/-0.94` vs. repressor `IRF2` `+1.548`, all emitting `+IFI44L/+MX1/+IFI6/+XAF1`). Also feel free to retire the passing `@pytest.mark.xfail` in `tests/test_independent_review.py` once verified!
+
+### [C-002] Gate 2 final review (2026-12-31)
+
+**Plain-English Guide for Dom.** I checked whether the scores support the conclusions. All 1,278 model rows reproduce and 25 tests pass. Spend reconciles to $7.8725 of $15, including $0 for review. I recommend keeping the locked results and revising the claims before release. Gate 2 is complete. Pause for Dom.
+
+1. The S2 state advantage survives removing VAV1. Shuffling target labels also preserves much of it, so the result alone cannot establish gene-specific switching.
+2. The two highlighted wins and six negative interferon scores reproduce. The reasons remain open. S4 means low expression and absence from the prompt list. Eight control pairs met the active threshold.
+3. [REVIEW.md](REVIEW.md) separates the locked negative STRING control from the planned coexpression test and input-donor sensitivity from validation against each donor's outcomes. No new inference or automatic review cycle is warranted.
