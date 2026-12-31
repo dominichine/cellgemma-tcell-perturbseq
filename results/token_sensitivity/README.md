@@ -32,3 +32,22 @@ uv run --frozen pytest -q -rs
 ```
 
 The separate offline scorer, `uv run --frozen python scripts/score_token_sensitivity.py`, additionally requires the private follow-up checkpoints. It validates whole batches and writes only derived summaries for completed groups. Paid submission requires an explicit execution flag and a fresh one-shot ledger. The study authorisation does not extend to another attempt.
+
+## Completed follow-up
+
+The four batches ran in the planned order. All 480 prompts matched their archived token hashes. The [provenance record](provenance.json) reports batch hashes, generation seconds and runtime versions. The panel contains 17 active pairs and 26 QC passes among 30 pairs. Block summaries weight each target–state pair equally. Read the [paired results](../../STUDY_REPORT.md#paired-token-sensitivity) and [separate charge summary](cost.json) alongside the data.
+
+| File | Unit and meaning |
+| --- | --- |
+| [outputs.csv](outputs.csv) | 180 eight-draw groups. `omitted` counts prefixes with more generated tokens, `final_length` counts actual length stops observed by that cutoff, and `stopped` counts natural stops. Acquisition is relative to the new 2,048 prefix. |
+| [top100.csv](top100.csv) and [top50.csv](top50.csv) | 180 rows each. Actual depth, intersection size, Jaccard overlap, sign changes on shared genes, mean signed z and sign accuracy, within-run changes and locked B4 scores. Accuracy changes are fractions, multiplied by 100 for percentage points. |
+| [isgs.csv](isgs.csv) | 72 rows. Four fixed transcripts for six supplemented pairs across three limits. Weight, sign, rank and top-100 membership are separate so losses remain countable. |
+| [replay.csv](replay.csv) | 60 rows. Exact ordered matches of both parsed lists among eight draws, historical scores and new 2,048 minus historical 2,048 differences. |
+| [summary.csv](summary.csv) | 36 aggregate rows by arm, block, limit and depth. `all` includes both blocks. Draw counts repeat across depths. Mean Jaccard weights pairs equally, while `shared` and `sign_changes` sum shared positions and changes. |
+
+With tracked files alone, run the following from the repository root to check the public tables and regenerate the aggregate CSV. This checks the paired arithmetic, historical scores, static B4 values across limits, denominators and coverage. The private checkpoints are needed to reconstruct individual consensus scores.
+
+```bash
+uv run --frozen python scripts/summarize_token_sensitivity.py
+git diff --exit-code -- results/token_sensitivity/summary.csv
+```

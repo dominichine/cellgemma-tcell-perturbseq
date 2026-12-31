@@ -1,0 +1,36 @@
+{
+  "absolute_stop_utc": "2026-12-31T14:02:53.431134+00:00",
+  "app_lifetime_seconds": 1587,
+  "app_state": "stopped",
+  "apps": 1,
+  "attempts": 1,
+  "budget": {
+    "maximum_seconds": 4500,
+    "reserve_usd": 1.5,
+    "total_bound_usd": 4.83,
+    "worker_bound_usd": 3.33,
+    "worker_rate_ceiling_usd_per_second": 0.00074
+  },
+  "cap_usd": 5,
+  "currency": "USD",
+  "elapsed_to_shutdown_check_seconds": 1591.865,
+  "estimate": {
+    "full_app_lifetime_at_worker_rate_usd": 1.156923,
+    "workspace_hourly_usd": 2.6244
+  },
+  "invocations": 1,
+  "ledger_start_utc": "2026-12-31T12:47:53.431134+00:00",
+  "reported": {
+    "as_of_utc": "2026-12-31T13:17:08.044984+00:00",
+    "by_resource_usd": {
+      "CPU": 0.16600849,
+      "L40S": 0.87303621,
+      "Memory": 0.11231019
+    },
+    "source": "Modal daily billing report filtered by exact app ID and environment",
+    "status": "Posted resource charges, before credits. No separate egress, image or storage line reported. Collection may lag. Invoice finality unconfirmed.",
+    "total_usd": 1.15135489
+  },
+  "scope": "D008 post hoc token sensitivity only",
+  "workers_at_shutdown": 0
+}

@@ -1,0 +1,69 @@
+{
+  "batches": [
+    {
+      "batch": 0,
+      "generation_seconds": 261.520408695,
+      "runtime": {
+        "cuda": "13.0",
+        "device": "NVIDIA L40S",
+        "modal": "1.7.1",
+        "numpy": "2.3.5",
+        "python": "3.12.10",
+        "torch": "2.14.0+cu130",
+        "transformers": "5.27.1",
+        "vllm": "0.36.0"
+      },
+      "sha256": "5a271560b4aeea39731231d1f786091aa2d4418551066abef7531d688377c625"
+    },
+    {
+      "batch": 1,
+      "generation_seconds": 462.81519056900004,
+      "runtime": {
+        "cuda": "13.0",
+        "device": "NVIDIA L40S",
+        "modal": "1.7.1",
+        "numpy": "2.3.5",
+        "python": "3.12.10",
+        "torch": "2.14.0+cu130",
+        "transformers": "5.27.1",
+        "vllm": "0.36.0"
+      },
+      "sha256": "0e1591852768ff3054bfae977fae7f5a048d7e1b36ffd9b276da72364d9e25a0"
+    },
+    {
+      "batch": 2,
+      "generation_seconds": 257.19936056100005,
+      "runtime": {
+        "cuda": "13.0",
+        "device": "NVIDIA L40S",
+        "modal": "1.7.1",
+        "numpy": "2.3.5",
+        "python": "3.12.10",
+        "torch": "2.14.0+cu130",
+        "transformers": "5.27.1",
+        "vllm": "0.36.0"
+      },
+      "sha256": "e0ed7a66fe815d923e818c5bb5a68963526a6b256b7e04c6df9b4249f4b78046"
+    },
+    {
+      "batch": 3,
+      "generation_seconds": 486.0660375939999,
+      "runtime": {
+        "cuda": "13.0",
+        "device": "NVIDIA L40S",
+        "modal": "1.7.1",
+        "numpy": "2.3.5",
+        "python": "3.12.10",
+        "torch": "2.14.0+cu130",
+        "transformers": "5.27.1",
+        "vllm": "0.36.0"
+      },
+      "sha256": "b9d67b5fe3379920c37834755b84080f84c4ba5fff12f8cd709129b8747a39cb"
+    }
+  ],
+  "complete": true,
+  "consensus": 180,
+  "generations": 480,
+  "manifest_sha256": "714fce2b40d0ace1223231f9de44112f3f413d7cc1f33ab1426988afae6c6ad6",
+  "prefixes": 1440
+}

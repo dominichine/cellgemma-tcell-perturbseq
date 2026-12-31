@@ -1,62 +1,65 @@
-# CellGemma Primary Human CD4⁺ T-Cell Perturb-seq Evaluation (`GSE314342`)
+# CellGemma on primary human CD4⁺ T-cell knockdowns
 
-A pre-registered, cryptographically locked, independently audited post-cutoff evaluation of **CellGemma** (`google/cellgemma-e4b`, pinned SHA `6212145e0131d3744171739ea5232afc6aaa7c76`) on **primary human CD4⁺ T-cell genome-scale CRISPRi Perturb-seq** across **resting (`Rest`)**, **8-hour TCR-stimulated (`Stim8hr`)**, and **48-hour TCR-stimulated (`Stim48hr`)** states in Zhu, Dann, Yan, Satpathy, Pritchard & Marson et al. (*Cell* 2026, `GSE314342`).
+Adding Jurkat reference values changed **what CellGemma wrote** much more than **how often it got the direction right**. A simple average of previous knockdown responses did better on the downstream test.
 
-> **Final Status**: Complete & independently audited ([STUDY_REPORT.md](STUDY_REPORT.md) · [REVIEW.md](REVIEW.md)). `220` locked held-out genes (`214` scorable, `639 / 660` pairs = `96.8%`), `10,560` Stage-1 generations (`2` arms × `3` states × `8` donor-balanced NTC draws), **\$7.87** total reconciled Modal compute, **`25 passed`** offline tests.
+| Study 1 measure | Native 10x Flex | Supplemented | State average (B4) |
+| --- | ---: | ---: | ---: |
+| Completions with no parsed negative residual | 4,038/5,280 (76.5%) | 385/5,280 (7.3%) | — |
+| On-target `-TARGET` recall on scorable draws | 151/5,112 (2.95%) | 726/5,112 (14.20%) | — |
+| Mean top-100 directional agreement, 182 active pairs | 49.9% | 53.9% | **61.8%** |
+| Mean top-100 signed z, same 182 pairs | +0.0425 | +0.2176 | **+0.5043** |
 
----
+Downstream scores exclude the knocked-down gene. Active pairs had at least 20 other differentially expressed genes at 10% false discovery rate. Directional agreement gained **3.94 percentage points** using unrounded values. Separately, mean signed z rose by 0.1751 across pairs. The gene-level signed-z test gave a mean difference of +0.1811 across 86 genes (nominal two-sided Wilcoxon p = 0.00020). B4 uses one vector per state, averaged over 19 separate development knockdowns.
 
-## Headline Findings
+**Generation limit.** Study 1 allowed **2,048 generated tokens per Stage 1 completion**. The [model card](https://huggingface.co/google/cellgemma-e4b#best-practices) recommends 8,192. The cap affected 17.0% of native and 83.0% of supplemented draws. Most outputs without a negative entry stopped early. The original development comparison of 2,048 and 4,096 used native inputs only.
 
-1. **Processed 10x Flex inputs cause `76.5%` unipolar collapse — rescued `10.5×` by a 326-gene 10x-3' unprobed-reference intervention**:
-   - Processed `GWCD4i` (10x GEM-X Flex v1) omits `1,268` Parse-minus-Flex KG genes (`100` `RPL*`/`RPS*`-prefixed plus `EEF1A1`, `GAPDH`, `PTMA`, `PABPC1`), driving `4,038 / 5,280` (`76.5%`) zero-down prompts and near-zero recovery (`active top100_z = +0.0425`, `49.9%` sign accuracy).
-   - Appending `326` strictly positive unprobed 10x-3' reference genes (`flex_rescue_10x3p`, retaining 100% of measured native ranks before top-1,000 truncation) cuts collapse to `7.3%` (`385 / 5,280`), boosts `-TARGET` recall `4.8×` (`2.95% → 14.20%`), and lifts active downstream recovery by `+0.175` pooled signed z (`+0.0425 → +0.2176`, `53.9%` sign accuracy, gene-clustered $p = 0.00020$).
-2. **Simple empirical baselines still beat rescued CellGemma substantially**:
-   - Direct Nadig Jurkat lookup (`B2`) beats rescued CellGemma across `49` paired S1 genes (`+0.2761` vs. `+0.0604`, $p = 0.0020$; `37/49` genes won by `B2`).
-   - A state-specific constant average knockdown vector (`B4`, estimated from `19` disjoint dev genes) beats rescued CellGemma overall (`+0.1999` vs. `+0.0492`, $p = 4.0 \times 10^{-8}$) and on active regulators (`+0.5043` vs. `+0.2176`, $p = 0.0011$).
-3. **Modest `S2` state-associated concordance, but gene-specific state rewiring is unproven**:
-   - `S2` canonical T-cell regulators show a positive matched-vs.-swapped state gain (`+0.0431`, $p = 0.0028$), yet permuting target gene labels across 50,000 shuffles retains most of that gain (`+0.0338` null mean, $p = 0.206$), pointing primarily to a shared state-level pattern rather than proven gene-specific state adaptation.
-4. **Weak potency calibration & reproducible Type I IFN directional inversions**:
-   - Measured residual list length does not distinguish active from inert knockdowns (`AUROC = 0.48–0.57`) and stays long even on inert low-expression `S4` controls (`520–550` measured genes; `0 / 624` prompts containing the target in `Source:` top-1,000).
-   - While rescued CellGemma beats `B4` on selected regulators (`BCL10` Stim8hr `+3.46`, `92%`; `MALT1` Stim48hr `+2.13`, `85%`), all 6 QC-verified `STAT2` and `IFNAR2` knockdown pairs show severe directional inversion (`-2.32` to `-0.94`, `11%–32%` acc), ranking `IFI44L`, `MX1`, `IFI6`, and `XAF1` positive opposite all 24 observed negative signs (`obs z = -11.37` to `-2.40`).
+**Post hoc check on ten targets.** In a separate paired run, all 24 highlighted IFN transcript mismatches persisted at 2,048, 4,096 and 8,192 tokens. Across the 30 supplemented pairs, top-100 agreement moved from 50.27% to 49.37%. Even at 8,192, 198/240 supplemented generations reached the limit. The original 220-target results and Figure 4 remain at 2,048.
 
-![Study 1 Overview: 10x Flex Probe-Drop Collapse vs. Rescue and Downstream Recovery Across Strata](results/figures/fig1_rescue_and_strata.png)
+**[Figure 4 · IFN target ranks](results/figures/fig4_ifn_target_ranks.png)** · [Post hoc ten-target length comparison](STUDY_REPORT.md#paired-token-sensitivity) · [Full results](STUDY_REPORT.md) · [Methods](protocol.md) · [Codex audit](REVIEW.md)
 
----
+## What changed in the inputs
 
-## Quick Offline Reproduction (Zero Paid Compute)
+The supplemented arm (`flex_rescue_10x3p`) added scaled values from Jurkat 10x 3′ controls for 326 genes absent from the processed 10x Flex matrix, including 91 with RPL/RPS prefixes. Compared with `raw_flex`, this displaced 178.92 native entries on average from the top 1,000 in `Source:` and 175.54 in `Mean Global prediction:`. The comparison tests those changes together. It cannot establish physical probe absence, isolate a ribosomal cause or attribute the result to either list separately.
 
-All core blinding, scoring, panel-lock, and billing integrity tests run offline in `< 5` seconds using the committed lock manifests and result tables:
+![Native and supplemented inputs differ sharply in the fraction of lists with no negative entry. B4 has the highest mean signed z on active pairs.](results/figures/fig1_rescue_and_strata.png)
+
+*Figure 1 uses historical labels. “Probe-Drop” and “Unprobed Rescue” refer to processed-matrix coverage and supplementation. “Zero-Down” means no parsed negative residual. Roster labels describe the two screens checked, with training exposure uncertain.*
+
+## Study and scope
+
+Study 1 evaluated frozen `google/cellgemma-e4b` (revision `6212145e0131d3744171739ea5232afc6aaa7c76`) on Zhu, Dann, Yan, Satpathy, Pritchard & Marson et al., *Cell* 2026, [GSE314342](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE314342). It covers resting, 8 h and 48 h stimulated cells. After prompt calibration on 20 disjoint genes, 220 evaluation targets were held out for zero-shot testing. Of 660 possible target–state pairs, 639 were scorable across 214 genes. The [protocol](protocol.md) and [predictions](results/phase3_eval_predictions_lock.json) were locked in the repository before unblinded scoring. We make no claim of formal public preregistration.
+
+- On 145 pairs covering 49 genes, direct Jurkat lookup (B2) scored +0.2761 against +0.0604 for supplemented CellGemma (37/49 genes higher, p = 0.0020). Across all 639 pairs B4 scored +0.1999 against +0.0492 (p = 4.0 × 10⁻⁸).
+- Among canonical T-cell regulators, matching cell state helped (+0.0431, p = 0.0028), but shuffling target identities retained most of the gain (mean +0.0338, permutation p = 0.206). Target-specific state adaptation remains unresolved. Residual list length poorly separated active from inert pairs (AUROC 0.48–0.57).
+- BCL10 at 8 h and MALT1 at 48 h outscored B4. In a post hoc comparison STAT2 and IFNAR2 had the lowest two supplemented signed-z scores in each state. The signs describe residuals relative to a Jurkat reference. Their interpretation depends on that reference.
+
+The original study closed at **$7.87249503** in Modal charges. Codex independently reproduced all 1,278 pair rows and recommended narrower conclusions. [Decisions](DECISIONS.md) and [peer notes](COLLABORATION.md) preserve that history. The new sensitivity analysis is separate.
+
+## Reproduce offline
+
+From the repository root, with uv and the locked dependencies, these commands require no GPU, model weights or knowledge graph.
 
 ```bash
 uv sync --frozen
-uv run pytest -v
+uv run --frozen python scripts/plot_ifn_target_ranks.py
+uv run --frozen python scripts/summarize_token_sensitivity.py
+uv run --frozen pytest -q -rs
 ```
 
-To re-run local panel-building or full Phase 4 scoring from raw downloaded JSON archives (`data/processed/`), download `kg_sentences.json` from `google/cellgemma-e4b` (`6212145e0131d3744171739ea5232afc6aaa7c76`) into `data/reference_docs/kg_sentences.json` (or set `CELLGEMMA_KG_PATH=/path/to/kg_sentences.json`). Large `.h5ad` source matrices, model weights, and intermediate archives remain strictly outside Git (`.gitignore`).
+| Checkout | Current suite | Historical at `9e6931f` |
+| --- | --- | --- |
+| Tracked files alone | 32 passed, 5 skipped | 21 passed, 4 skipped |
+| Original local archives available | 37 passed | 25 passed |
 
----
+Four historical checks use ignored `data/processed/` files for development prompt exposure, calibration, the archive hash chain and full evaluation rescoring. They require Phase 2/2C/2D generation archives, development outcomes, the Jurkat lookup, Phase 3 predictions and baselines, and Phase 4 outcomes. A fifth checks the new manifest and historical subset. With the last three archives, run the following locally.
 
-## Repository Map
+```bash
+uv run --frozen python scripts/analyze_token_archive.py
+uv run --frozen python scripts/run_token_sensitivity.py
+```
 
-| Path | Purpose |
-| :--- | :--- |
-| [STUDY_REPORT.md](STUDY_REPORT.md) | Complete finalized Study 1 report, Plain-English summary, quantitative tables, figures, and scope limitations. |
-| [REVIEW.md](REVIEW.md) | Independent Gate 2 adversarial audit by Codex (full independent recomputation of all `1,278` rows & permutation checks). |
-| [DECISIONS.md](DECISIONS.md) | Append-only scientific & budget decision log (`D001`–`D007`). |
-| [COLLABORATION.md](COLLABORATION.md) | Structured Gemini ↔ Codex peer notes (`[G-001]`–`[G-005]`, `[C-001]`–`[C-002]`). |
-| [protocol.md](protocol.md) | Pre-registered Study 1 scientific protocol, 4-stratum 240-gene panel, prompting regimes, baselines, and endpoints. |
-| [AGENTS.md](AGENTS.md) | Shared Lead Investigator + Independent Reviewer blinding, anti-loop, and pragmatic review rules. |
-| [configs/study1_config.json](configs/study1_config.json) | Machine-readable Study 1 configuration, frozen locks, and reconciled Modal billing totals. |
-| [src/tcell_perturb/](src/tcell_perturb/) | Core Python package (`cellgemma_serving.py`, `panel_builder.py`, `scoring.py`, `baselines.py`). |
-| [scripts/](scripts/) | Modal Phase 1–4A extraction/inference runners and deterministic local Phase 2/3/4 analysis scripts. |
-| [tests/](tests/) | Automated offline unit, blinding, cost-guard, scoring, and independent-review `pytest` suite (`25 passed`). |
-| [results/](results/) | Cryptographic lock manifests, final metrics (`phase4_final_eval_summary.json`, `phase4_per_pair_scores.csv`), figures, and billing. |
+The second command is a dry run. See [verification and data requirements](results/token_sensitivity/README.md). Rebuilding the original panel or rerunning the historical evaluator additionally needs the appropriate source archives and pinned `kg_sentences.json` at `data/reference_docs/kg_sentences.json` or `CELLGEMMA_KG_PATH`. The [configuration](configs/study1_config.json), [implementation](src/tcell_perturb/), [scripts](scripts/), [tests](tests/) and [locked results](results/) are available here.
 
----
+## Licensing
 
-## License
-
-- **Code & tests** (`src/`, `scripts/`, `tests/`): [MIT License](LICENSE).
-- **Reports, figures, & derived evaluation tables** (`STUDY_REPORT.md`, `REVIEW.md`, `protocol.md`, `DECISIONS.md`, `results/`): [CC BY 4.0](LICENSE-CC-BY-4.0.txt).
-- **Third-party datasets & weights**: Neither `GSE314342` / `GSE264667` raw data nor `google/cellgemma-e4b` weights are redistributed here; they remain under their original licenses / Gemma Terms of Use.
+[MIT](LICENSE) covers code and tests. [CC BY 4.0](LICENSE-CC-BY-4.0.txt) covers reports, figures and derived tables. The source data and model weights remain subject to their own licences and Gemma terms and are excluded from distribution.
